@@ -283,19 +283,19 @@ export default function App() {
       >
       {/* Compact Full-Width Landscape Masthead — maximizes vertical space for the beer board */}
       <header className="relative z-10 border-b border-white/10 bg-slate-950/70 backdrop-blur-md">
-        <div className="w-full max-w-[2200px] mx-auto px-4 xl:px-6 py-2 flex items-center justify-between gap-4">
+        <div className="w-full max-w-[2200px] mx-auto px-3 xl:px-6 py-1.5 xl:py-2 flex items-center justify-between gap-3">
           {/* Brand Lockup */}
-          <div className="flex items-center gap-3.5 min-w-0">
-            <BreweryLogo className="w-12 h-12 xl:w-14 xl:h-14 shrink-0" />
+          <div className="flex items-center gap-2.5 xl:gap-3.5 min-w-0">
+            <BreweryLogo className="w-10 h-10 xl:w-14 xl:h-14 shrink-0" />
             <div className="min-w-0">
-              <h1 className="text-xl xl:text-2xl font-extrabold tracking-tight text-white leading-tight truncate">
+              <h1 className="text-lg xl:text-2xl font-extrabold tracking-tight text-white leading-tight truncate">
                 {settings.breweryName}
               </h1>
             </div>
           </div>
 
           {/* Quiet Right Utilities */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 xl:gap-2.5 shrink-0">
             <span className="hidden sm:inline text-xs xl:text-sm font-mono text-slate-400 mr-1">
               {loading ? 'Syncing…' : syncSummaryText}
             </span>
@@ -305,7 +305,7 @@ export default function App() {
                 type="button"
                 onClick={() => loadLiveData(creds.userId, creds.apiKey)}
                 disabled={loading}
-                className="h-9 inline-flex items-center gap-1.5 px-3 rounded-lg border border-white/10 bg-slate-900/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 transition-colors cursor-pointer disabled:opacity-50"
+                className="h-8 xl:h-9 inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg border border-white/10 bg-slate-900/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 transition-colors cursor-pointer disabled:opacity-50"
                 title="Refresh Brewfather data"
               >
                 <RefreshCw
@@ -318,7 +318,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleToggleFullscreen}
-              className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-white/10 bg-slate-900/70 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
+              className="h-8 w-8 xl:h-9 xl:w-9 inline-flex items-center justify-center rounded-lg border border-white/10 bg-slate-900/70 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
               title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen display'}
               aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen display'}
             >
@@ -332,7 +332,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              className="h-9 inline-flex items-center gap-1.5 px-3 rounded-lg border border-white/12 bg-slate-900/80 hover:bg-slate-800 text-xs font-semibold text-slate-200 hover:text-white transition-colors cursor-pointer"
+              className="h-8 xl:h-9 inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg border border-white/12 bg-slate-900/80 hover:bg-slate-800 text-xs font-semibold text-slate-200 hover:text-white transition-colors cursor-pointer"
               title="Taproom settings"
             >
               <Settings className="w-3.5 h-3.5" />
@@ -343,7 +343,7 @@ export default function App() {
       </header>
 
       {/* Main Full-Bleed 16:9 Landscape Workspace */}
-      <main className="relative z-10 flex-1 w-full max-w-[2200px] mx-auto px-4 xl:px-6 py-4 xl:py-5 flex flex-col gap-4">
+      <main className="relative z-10 flex-1 w-full max-w-[2200px] mx-auto px-3 xl:px-6 py-2.5 xl:py-4 flex flex-col gap-3">
         {/* Sample Preview Notice */}
         {isSampleMode && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/25 bg-amber-950/35 px-4 py-2 text-xs xl:text-sm text-amber-100 backdrop-blur-sm">
@@ -418,37 +418,37 @@ export default function App() {
 
         {/* Loading Skeleton */}
         {loading && !data && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-6">
-            <div className="lg:col-span-6 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-12 landscape:grid-cols-12 gap-3.5 xl:gap-6">
+            <div className="md:col-span-6 landscape:col-span-6 space-y-3">
               {[1, 2, 3].map((n) => (
                 <div
                   key={n}
-                  className="h-44 rounded-2xl border border-white/10 bg-slate-900/60 animate-pulse"
+                  className="h-36 xl:h-44 rounded-2xl border border-white/10 bg-slate-900/60 animate-pulse"
                 />
               ))}
             </div>
-            <div className="lg:col-span-6 space-y-4">
-              <div className="h-80 rounded-2xl border border-white/10 bg-slate-900/60 animate-pulse" />
-              <div className="grid grid-cols-2 gap-3.5">
-                <div className="h-32 rounded-xl border border-white/10 bg-slate-900/60 animate-pulse" />
-                <div className="h-32 rounded-xl border border-white/10 bg-slate-900/60 animate-pulse" />
+            <div className="md:col-span-6 landscape:col-span-6 space-y-3">
+              <div className="h-64 xl:h-80 rounded-2xl border border-white/10 bg-slate-900/60 animate-pulse" />
+              <div className="grid grid-cols-2 gap-3">
+                <div className="h-28 xl:h-32 rounded-xl border border-white/10 bg-slate-900/60 animate-pulse" />
+                <div className="h-28 xl:h-32 rounded-xl border border-white/10 bg-slate-900/60 animate-pulse" />
               </div>
             </div>
           </div>
         )}
 
-        {/* 16:9 TWO-COLUMN LANDSCAPE BOARD */}
+        {/* 16:9 TWO-COLUMN LANDSCAPE BOARD (works on Fire TV 960x540 CSS px & desktop 1080p/4K) */}
         {data && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-6 items-start flex-1">
+          <div className="grid grid-cols-1 md:grid-cols-12 landscape:grid-cols-12 gap-3.5 xl:gap-6 items-start flex-1">
             {/* LEFT SIDE: 1. On-Tap (Full Details) + 2. On-Deck (Conditioning, High-Level) */}
-            <div className="lg:col-span-6 flex flex-col gap-5">
+            <div className="md:col-span-6 landscape:col-span-6 flex flex-col gap-3.5 xl:gap-5 min-w-0">
               {/* LEFT 1: ON TAP */}
               <section aria-labelledby="section-ontap">
-                <div className="flex items-baseline justify-between gap-3 mb-2.5">
+                <div className="flex items-baseline justify-between gap-3 mb-2">
                   <div className="flex items-baseline gap-2.5">
                     <h2
                       id="section-ontap"
-                      className="text-lg xl:text-xl font-extrabold text-white tracking-tight uppercase"
+                      className="text-base xl:text-xl font-extrabold text-white tracking-tight uppercase"
                     >
                       On Tap
                     </h2>
@@ -460,11 +460,11 @@ export default function App() {
                 </div>
 
                 {onTapBatches.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-white/15 bg-slate-900/50 p-6 text-center text-sm text-slate-400">
+                  <div className="rounded-2xl border border-dashed border-white/15 bg-slate-900/50 p-5 text-center text-sm text-slate-400">
                     No Completed batches currently in Brewfather.
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-3.5">
+                  <div className="flex flex-col gap-2.5 xl:gap-3.5">
                     {onTapBatches.map((batch) => (
                       <TapCard
                         key={batch._id}
@@ -479,10 +479,10 @@ export default function App() {
               {/* LEFT 2: ON DECK (Conditioning batches only — high-level detail) */}
               {onDeckBatches.length > 0 && (
                 <section aria-labelledby="section-ondeck">
-                  <div className="flex items-baseline gap-2.5 mb-2.5">
+                  <div className="flex items-baseline gap-2.5 mb-2">
                     <h2
                       id="section-ondeck"
-                      className="text-lg xl:text-xl font-extrabold text-amber-200 tracking-tight uppercase"
+                      className="text-base xl:text-xl font-extrabold text-amber-200 tracking-tight uppercase"
                     >
                       On Deck
                     </h2>
@@ -491,7 +491,7 @@ export default function App() {
                     </span>
                   </div>
 
-                  <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-col gap-2 xl:gap-2.5">
                     {onDeckBatches.map((batch) => (
                       <OnDeckCard
                         key={batch._id}
@@ -505,13 +505,13 @@ export default function App() {
             </div>
 
             {/* RIGHT SIDE: 1. Fermenting + 2. Next Up (Planned Batches) */}
-            <div className="lg:col-span-6 flex flex-col gap-5">
+            <div className="md:col-span-6 landscape:col-span-6 flex flex-col gap-3.5 xl:gap-5 min-w-0">
               {/* RIGHT 1: FERMENTING */}
               <section aria-labelledby="section-fermenting">
-                <div className="flex items-baseline gap-2.5 mb-2.5">
+                <div className="flex items-baseline gap-2.5 mb-2">
                   <h2
                     id="section-fermenting"
-                    className="text-lg xl:text-xl font-extrabold text-white tracking-tight uppercase"
+                    className="text-base xl:text-xl font-extrabold text-white tracking-tight uppercase"
                   >
                     Fermenting
                   </h2>
@@ -521,11 +521,11 @@ export default function App() {
                 </div>
 
                 {fermentingBatches.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-white/15 bg-slate-900/50 p-6 text-center text-sm text-slate-400">
+                  <div className="rounded-2xl border border-dashed border-white/15 bg-slate-900/50 p-5 text-center text-sm text-slate-400">
                     Fermenters are empty — no batches currently fermenting.
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-3 xl:gap-4">
                     {fermentingBatches.map((batch) => (
                       <FermentingCard
                         key={batch._id}
@@ -543,10 +543,10 @@ export default function App() {
               {/* RIGHT 2: NEXT UP (Planned batches not yet brewed) */}
               {nextUpBatches.length > 0 && (
                 <section aria-labelledby="section-nextup">
-                  <div className="flex items-baseline gap-2.5 mb-2.5">
+                  <div className="flex items-baseline gap-2.5 mb-2">
                     <h2
                       id="section-nextup"
-                      className="text-lg xl:text-xl font-extrabold text-white tracking-tight uppercase"
+                      className="text-base xl:text-xl font-extrabold text-white tracking-tight uppercase"
                     >
                       Next Up
                     </h2>
@@ -556,10 +556,10 @@ export default function App() {
                   </div>
 
                   <div
-                    className={`grid gap-3.5 ${
+                    className={`grid gap-2.5 xl:gap-3.5 ${
                       nextUpBatches.length === 1
                         ? 'grid-cols-1'
-                        : 'grid-cols-1 xl:grid-cols-2'
+                        : 'grid-cols-1 md:grid-cols-2 landscape:grid-cols-2'
                     }`}
                   >
                     {nextUpBatches.map((batch) => (
