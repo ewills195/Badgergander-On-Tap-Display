@@ -117,26 +117,15 @@ export interface BrewfatherReading {
 }
 
 export type TempUnit = 'F' | 'C';
-export type LayoutMode = 'auto' | 'landscape' | 'portrait';
-export type SectionFilter = 'all' | 'tap' | 'fermenting' | 'planning';
+export type BatchSortOrder = 'asc' | 'desc';
 
 export interface TaproomSettings {
   breweryName: string;
-  tapLabels: string[];
   tempUnit: TempUnit;
-  layoutMode: LayoutMode;
   refreshMinutes: number;
-  includeConditioningOnTap: boolean;
-  showHiddenBatches: boolean;
+  batchSortOrder: BatchSortOrder;
+  maxOnTap: number;
 }
-
-/**
- * Assignment value stored per batchId:
- * - "tap:0", "tap:1", ... for configured tap index
- * - "on-deck" for next keg up
- * - "hidden" to hide older completed Brewfather batches from the taplist
- */
-export type TapAssignment = string;
 
 export interface TaproomData {
   completed: BrewfatherBatch[];

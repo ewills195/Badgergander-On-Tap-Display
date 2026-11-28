@@ -139,6 +139,15 @@ export function createSampleTaproomData(): TaproomData {
           color: 14.2,
           og: 1.052,
           fg: 1.011,
+          fermentables: [
+            { name: '2-Row Pale Malt', amount: 3.9, percentage: 78 },
+            { name: 'Munich Malt', amount: 0.7, percentage: 14 },
+            { name: 'Crystal 60L', amount: 0.4, percentage: 8 },
+          ],
+          hops: [
+            { name: 'Magnum', amount: 18, time: 60, use: 'Boil' },
+            { name: 'Willamette', amount: 45, time: 10, use: 'Boil' },
+          ],
           yeasts: [{ name: 'US-05', laboratory: 'Fermentis', productId: 'US-05' }],
         },
       },

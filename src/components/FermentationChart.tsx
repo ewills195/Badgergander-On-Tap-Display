@@ -39,8 +39,8 @@ export function FermentationChart({
   }, [readings, range]);
 
   const width = 680;
-  const height = compact ? 225 : 250;
-  const pad = { top: 18, right: 54, bottom: 34, left: 62 };
+  const height = compact ? 195 : 220;
+  const pad = { top: 14, right: 52, bottom: 30, left: 60 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -149,7 +149,7 @@ export function FermentationChart({
 
   if (!chartData || filtered.length < 2) {
     return (
-      <div className="flex items-center justify-center h-40 border-t border-white/10 text-sm text-slate-400 font-mono">
+      <div className="flex items-center justify-center h-36 border-t border-white/10 text-sm text-slate-400 font-mono">
         Waiting for Brewfather hydrometer readings…
       </div>
     );
@@ -202,21 +202,21 @@ export function FermentationChart({
   };
 
   return (
-    <div className="flex flex-col gap-3 pt-3.5 border-t border-white/10">
-      {/* Touch-sized Chart Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 text-sm">
-        <div className="flex flex-wrap items-center gap-3 text-slate-300">
-          <span className="inline-flex items-center gap-2 font-semibold text-sky-400">
+    <div className="flex flex-col gap-2 pt-2.5 border-t border-white/10">
+      {/* Compact Legend & Range Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs xl:text-sm">
+        <div className="flex flex-wrap items-center gap-3.5 text-slate-300">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-sky-400">
             <span className="w-3.5 h-1 rounded-full bg-sky-400 inline-block" />
             Gravity (SG)
           </span>
           <button
             type="button"
             onClick={() => setShowTemp((prev) => !prev)}
-            className={`min-h-[44px] px-3 rounded-lg inline-flex items-center gap-2 font-semibold border transition-all cursor-pointer whitespace-nowrap shrink-0 active:scale-95 ${
+            className={`inline-flex items-center gap-1.5 font-semibold transition-opacity cursor-pointer whitespace-nowrap shrink-0 ${
               showTemp
-                ? 'text-amber-300 border-amber-400/35 bg-amber-950/35'
-                : 'text-slate-400 border-white/10 bg-slate-950/50 opacity-75 hover:opacity-100'
+                ? 'text-amber-300'
+                : 'text-slate-500 line-through opacity-75 hover:opacity-100'
             }`}
             title="Toggle temperature line"
           >
@@ -224,15 +224,15 @@ export function FermentationChart({
             Temp (°{tempUnit})
           </button>
           {estFg != null && (
-            <span className="hidden sm:inline-flex items-center gap-2 text-slate-300 font-mono text-xs sm:text-sm">
+            <span className="inline-flex items-center gap-1.5 text-slate-300 font-mono text-xs">
               <span className="w-3.5 border-t-2 border-dashed border-emerald-400/80 inline-block" />
               Target {estFg.toFixed(3)}
             </span>
           )}
         </div>
 
-        {/* Touch Range Switcher (>=44px height) */}
-        <div className="flex items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-white/12">
+        {/* Compact Range Switcher */}
+        <div className="flex items-center gap-0.5 bg-slate-950/75 p-0.5 rounded-lg border border-white/10">
           {(['all', '7d', '48h'] as RangeKey[]).map((key) => (
             <button
               key={key}
@@ -241,7 +241,7 @@ export function FermentationChart({
                 setRange(key);
                 setSelectedIdx(null);
               }}
-              className={`min-h-[40px] min-w-[48px] px-3 text-xs sm:text-sm font-mono font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-2.5 py-1 text-xs font-mono font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 range === key
                   ? 'bg-slate-800 text-white'
                   : 'text-slate-400 hover:text-slate-200'
@@ -253,11 +253,11 @@ export function FermentationChart({
         </div>
       </div>
 
-      {/* SVG Canvas with Pointer/Touch Scrubbing */}
+      {/* SVG Curve */}
       <div className="relative w-full">
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          className="w-full h-auto overflow-visible select-none touch-none cursor-crosshair"
+          className="w-full h-auto overflow-visible select-none cursor-crosshair"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -266,7 +266,7 @@ export function FermentationChart({
             if (!isPointerScrubbing.current) setSelectedIdx(null);
           }}
           role="img"
-          aria-label="Fermentation specific gravity and temperature curve. Drag to inspect readings."
+          aria-label="Fermentation specific gravity and temperature curve"
         >
           <defs>
             <linearGradient id="sgAreaGrad" x1="0" y1="0" x2="0" y2="1">
@@ -316,7 +316,7 @@ export function FermentationChart({
             <text
               key={i}
               x={tick.x}
-              y={height - 8}
+              y={height - 6}
               textAnchor={
                 i === 0 ? 'start' : i === chartData.xTicks.length - 1 ? 'end' : 'middle'
               }
@@ -335,13 +335,13 @@ export function FermentationChart({
                 x2={width - pad.right}
                 y1={chartData.estFgY}
                 y2={chartData.estFgY}
-                stroke="rgba(52, 211, 153, 0.7)"
+                stroke="rgba(52, 211, 153, 0.72)"
                 strokeDasharray="6 5"
                 strokeWidth="1.75"
               />
             )}
 
-          {/* SG area & thicker line for distance legibility */}
+          {/* SG area & line */}
           {chartData.sgAreaPath && (
             <path d={chartData.sgAreaPath} fill="url(#sgAreaGrad)" />
           )}
@@ -369,7 +369,7 @@ export function FermentationChart({
             />
           )}
 
-          {/* Interactive scrub crosshair */}
+          {/* Mouse hover crosshair */}
           {activeReading && activeX != null && (
             <g>
               <line
@@ -404,9 +404,9 @@ export function FermentationChart({
           )}
         </svg>
 
-        {/* Live scrub readout strip */}
+        {/* Hover readout strip */}
         {activeReading && (
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-slate-950/92 border border-white/15 text-xs sm:text-sm font-mono text-slate-200">
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3 px-3 py-1.5 rounded-lg bg-slate-950/92 border border-white/15 text-xs font-mono text-slate-200">
             <span className="text-slate-300">
               {new Date(activeReading.time).toLocaleString(undefined, {
                 month: 'short',
@@ -415,7 +415,7 @@ export function FermentationChart({
                 minute: '2-digit',
               })}
             </span>
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3.5">
               {activeReading.sg != null && (
                 <span className="text-sky-300 font-bold">
                   SG {activeReading.sg.toFixed(3)}
@@ -431,13 +431,6 @@ export function FermentationChart({
                   {activeAtten.toFixed(0)}% Atten.
                 </span>
               )}
-              <button
-                type="button"
-                onClick={() => setSelectedIdx(null)}
-                className="min-h-[32px] px-2.5 rounded-md bg-white/10 hover:bg-white/15 text-xs text-slate-200 font-sans font-semibold cursor-pointer"
-              >
-                Clear
-              </button>
             </div>
           </div>
         )}

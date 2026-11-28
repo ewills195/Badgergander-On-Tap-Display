@@ -3,165 +3,206 @@ import {
   formatShortDate,
   getAbv,
   getBatchName,
+  getEstFg,
   getIbu,
+  getOg,
   getSrm,
   getStyleName,
 } from '../services/brewfatherApi';
-import type { BrewfatherBatch, TapAssignment } from '../types/brewfather';
+import type { BrewfatherBatch } from '../types/brewfather';
 
 interface TapCardProps {
   batch: BrewfatherBatch;
-  assignment: TapAssignment | undefined;
-  tapLabels: string[];
-  onCycleAssignment: (batchId: string) => void;
   onSelectBatch: (batch: BrewfatherBatch) => void;
 }
 
-export function getAssignmentDisplay(
-  assignment: TapAssignment | undefined,
-  tapLabels: string[]
-): { label: string; isAssignedTap: boolean; isOnDeck: boolean; isHidden: boolean } {
-  if (!assignment) {
-    return { label: 'Assign Tap', isAssignedTap: false, isOnDeck: false, isHidden: false };
-  }
-  if (assignment === 'on-deck') {
-    return { label: 'On Deck', isAssignedTap: false, isOnDeck: true, isHidden: false };
-  }
-  if (assignment === 'hidden') {
-    return { label: 'Hidden', isAssignedTap: false, isOnDeck: false, isHidden: true };
-  }
-  if (assignment.startsWith('tap:')) {
-    const idx = Number(assignment.slice(4));
-    const customName = tapLabels[idx];
-    return {
-      label: customName || `Tap ${idx + 1}`,
-      isAssignedTap: true,
-      isOnDeck: false,
-      isHidden: false,
-    };
-  }
-  return { label: assignment, isAssignedTap: true, isOnDeck: false, isHidden: false };
+function formatFermentables(batch: BrewfatherBatch): string | null {
+  const list = batch.recipe?.fermentables;
+  if (!list || list.length === 0) return null;
+
+  const sorted = [...list].sort(
+    (a, b) => (b.percentage ?? b.amount ?? 0) - (a.percentage ?? a.amount ?? 0)
+  );
+  return sorted
+    .slice(0, 5)
+    .map((f) =>
+      f.percentage != null ? `${f.name} (${Math.round(f.percentage)}%)` : f.name
+    )
+    .join(', ');
 }
 
-export function TapCard({
-  batch,
-  assignment,
-  tapLabels,
-  onCycleAssignment,
-  onSelectBatch,
-}: TapCardProps) {
+function formatHops(batch: BrewfatherBatch): string | null {
+  const list = batch.recipe?.hops;
+  if (!list || list.length === 0) return null;
+
+  const seen = new Set<string>();
+  const uniqueNames: string[] = [];
+  for (const h of list) {
+    const clean = h.name?.trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      uniqueNames.push(clean);
+    }
+  }
+  return uniqueNames.length > 0 ? uniqueNames.join(', ') : null;
+}
+
+function formatYeast(batch: BrewfatherBatch): string | null {
+  const list = batch.recipe?.yeasts;
+  if (!list || list.length === 0) return null;
+
+  return list
+    .map((y) => {
+      const meta = [y.laboratory, y.productId].filter(Boolean).join(' ');
+      return meta ? `${y.name} (${meta})` : y.name;
+    })
+    .join(', ');
+}
+
+export function TapCard({ batch, onSelectBatch }: TapCardProps) {
   const name = getBatchName(batch);
   const style = getStyleName(batch);
   const abv = getAbv(batch);
   const ibu = getIbu(batch);
   const srm = getSrm(batch);
-  const { label: tapLabel, isAssignedTap, isOnDeck } = getAssignmentDisplay(
-    assignment,
-    tapLabels
-  );
-
+  const og = getOg(batch);
+  const fg = batch.measuredFg ?? getEstFg(batch);
   const packagedDate = batch.bottlingDate || batch.brewDate;
+
+  const malts = formatFermentables(batch);
+  const hops = formatHops(batch);
+  const yeast = formatYeast(batch);
+  const hasIngredients = Boolean(malts || hops || yeast);
+
+  const notes =
+    batch.tastingNotes?.trim() ||
+    batch.batchNotes?.trim() ||
+    batch.recipe?.notes?.trim() ||
+    null;
 
   return (
     <article
-      role="button"
-      tabIndex={0}
       onClick={() => onSelectBatch(batch)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelectBatch(batch);
-        }
-      }}
-      className={`group relative flex flex-col justify-between rounded-2xl border p-5 sm:p-6 transition-all duration-150 cursor-pointer backdrop-blur-md select-none active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-rose-400 ${
-        isOnDeck
-          ? 'bg-slate-950/60 border-white/10 opacity-85 hover:opacity-100 hover:border-white/20'
-          : 'bg-slate-900/78 border-white/14 hover:border-rose-400/50'
-      }`}
+      className="group relative flex flex-col rounded-2xl border border-white/14 bg-slate-900/80 px-4 py-3.5 xl:px-5 xl:py-4 backdrop-blur-md transition-colors hover:border-rose-400/45 cursor-pointer"
     >
-      {/* Top Action & Batch Row */}
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onCycleAssignment(batch._id);
-          }}
-          title="Tap to cycle tap slot"
-          className={`min-h-[44px] px-4 rounded-xl text-sm font-bold tracking-tight transition-all cursor-pointer whitespace-nowrap shrink-0 border active:scale-95 ${
-            isAssignedTap
-              ? 'bg-rose-600 text-white border-rose-400/60 hover:bg-rose-500'
-              : isOnDeck
-              ? 'bg-slate-800 text-slate-200 border-slate-600/70 hover:bg-slate-700'
-              : 'bg-slate-900/90 text-slate-300 border-white/15 hover:text-white hover:border-white/30'
-          }`}
-        >
-          {tapLabel}
-        </button>
+      {/* Top Row: Identity (Left) + Primary Beer Stats (Right) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <BeerGlassIcon srm={srm} className="w-9 h-12 shrink-0" />
+          <div className="min-w-0">
+            <h3 className="text-xl xl:text-[1.45rem] font-extrabold text-white tracking-tight leading-tight truncate group-hover:text-rose-100 transition-colors">
+              {name}
+            </h3>
+            <p className="mt-0.5 text-sm xl:text-[15px] text-slate-300 truncate">
+              <span className="text-rose-300 font-semibold">{style}</span>
+              {batch.batchNo != null && (
+                <>
+                  <span aria-hidden="true" className="mx-1.5 text-slate-600">
+                    ·
+                  </span>
+                  <span className="font-mono text-slate-300">
+                    Batch #{batch.batchNo}
+                  </span>
+                </>
+              )}
+              {packagedDate && (
+                <>
+                  <span aria-hidden="true" className="mx-1.5 text-slate-600">
+                    ·
+                  </span>
+                  <span className="font-mono text-slate-400 text-xs xl:text-sm">
+                    {formatShortDate(packagedDate)}
+                  </span>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
 
-        <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-400 font-mono whitespace-nowrap">
-          {batch.status === 'Conditioning' && (
-            <>
-              <span className="text-sky-300 font-sans font-semibold">Conditioning</span>
-              <span aria-hidden="true" className="text-slate-600">·</span>
-            </>
+        {/* Beer Stats Strip */}
+        <div className="flex items-center divide-x divide-white/12 shrink-0 self-start sm:self-center">
+          <div className="pr-3.5 text-center">
+            <div className="text-[11px] font-semibold tracking-wider uppercase text-slate-400">
+              ABV
+            </div>
+            <div className="text-xl xl:text-2xl font-extrabold text-white font-mono leading-tight">
+              {abv != null ? `${abv.toFixed(1)}%` : '—'}
+            </div>
+          </div>
+
+          <div className="px-3.5 text-center">
+            <div className="text-[11px] font-semibold tracking-wider uppercase text-slate-400">
+              IBU
+            </div>
+            <div className="text-xl xl:text-2xl font-extrabold text-white font-mono leading-tight">
+              {ibu != null ? Math.round(ibu) : '—'}
+            </div>
+          </div>
+
+          <div className="px-3.5 text-center">
+            <div className="text-[11px] font-semibold tracking-wider uppercase text-slate-400">
+              SRM
+            </div>
+            <div className="text-xl xl:text-2xl font-extrabold text-white font-mono leading-tight">
+              {srm != null ? srm.toFixed(1) : '—'}
+            </div>
+          </div>
+
+          {(og != null || fg != null) && (
+            <div className="pl-3.5 text-center hidden xl:block">
+              <div className="text-[11px] font-semibold tracking-wider uppercase text-slate-400">
+                OG / FG
+              </div>
+              <div className="text-sm font-bold text-slate-200 font-mono leading-tight mt-1 whitespace-nowrap">
+                {og != null ? og.toFixed(3) : '—'}
+                <span className="mx-1 text-slate-500">→</span>
+                {fg != null ? fg.toFixed(3) : '—'}
+              </div>
+            </div>
           )}
-          {batch.batchNo != null && <span>Batch #{batch.batchNo}</span>}
         </div>
       </div>
 
-      {/* Hero Beer Identity (SRM Glass + Distance-Readable Name & Style) */}
-      <div className="flex items-center gap-4 mb-5">
-        <BeerGlassIcon srm={srm} className="w-10 h-14 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <h3 className="text-2xl sm:text-[1.7rem] font-extrabold text-white tracking-tight leading-[1.15] line-clamp-2 group-hover:text-rose-100 transition-colors">
-            {name}
-          </h3>
-          <p
-            className={`mt-1 text-sm sm:text-base font-semibold truncate ${
-              isOnDeck ? 'text-slate-300' : 'text-rose-300'
-            }`}
-          >
-            {style}
+      {/* Ingredients Row */}
+      {hasIngredients && (
+        <div className="mt-3 pt-2.5 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-xs xl:text-[13px] leading-snug">
+          {malts && (
+            <div className="min-w-0">
+              <span className="font-bold uppercase tracking-wider text-[10px] xl:text-[11px] text-amber-300/90 block">
+                Malts
+              </span>
+              <span className="text-slate-200 line-clamp-2">{malts}</span>
+            </div>
+          )}
+          {hops && (
+            <div className="min-w-0">
+              <span className="font-bold uppercase tracking-wider text-[10px] xl:text-[11px] text-emerald-300/90 block">
+                Hops
+              </span>
+              <span className="text-slate-200 line-clamp-2">{hops}</span>
+            </div>
+          )}
+          {yeast && (
+            <div className="min-w-0">
+              <span className="font-bold uppercase tracking-wider text-[10px] xl:text-[11px] text-sky-300/90 block">
+                Yeast
+              </span>
+              <span className="text-slate-200 line-clamp-2">{yeast}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tasting / Brewer Notes Row */}
+      {notes && (
+        <div className="mt-2.5 pt-2.5 border-t border-white/10">
+          <p className="text-sm xl:text-[15px] leading-snug text-slate-200 line-clamp-2">
+            {notes}
           </p>
         </div>
-      </div>
-
-      {/* Centered Instrument Metric Strip — readable from 3-4 feet */}
-      <div className="grid grid-cols-3 divide-x divide-white/12 border-y border-white/12 py-3.5 text-center">
-        <div className="px-2">
-          <div className="text-xs sm:text-[13px] font-semibold text-slate-400">ABV</div>
-          <div className="mt-1 text-2xl sm:text-3xl font-extrabold text-white font-mono leading-none">
-            {abv != null ? `${abv.toFixed(1)}%` : '—'}
-          </div>
-        </div>
-        <div className="px-2">
-          <div className="text-xs sm:text-[13px] font-semibold text-slate-400">IBU</div>
-          <div className="mt-1 text-2xl sm:text-3xl font-extrabold text-white font-mono leading-none">
-            {ibu != null ? Math.round(ibu) : '—'}
-          </div>
-        </div>
-        <div className="px-2">
-          <div className="text-xs sm:text-[13px] font-semibold text-slate-400">SRM</div>
-          <div className="mt-1 text-2xl sm:text-3xl font-extrabold text-white font-mono leading-none">
-            {srm != null ? srm.toFixed(1) : '—'}
-          </div>
-        </div>
-      </div>
-
-      {/* Tasting Notes / Touch Disclosure Footer */}
-      <div className="mt-3.5 flex items-end justify-between gap-3 text-sm text-slate-300">
-        <p className="line-clamp-2 leading-snug text-slate-300">
-          {batch.tastingNotes
-            ? batch.tastingNotes
-            : packagedDate
-            ? `Packaged ${formatShortDate(packagedDate)}`
-            : 'Tap for recipe details'}
-        </p>
-        <span className="font-mono text-xs text-slate-400 whitespace-nowrap shrink-0 group-hover:text-white transition-colors">
-          Recipe →
-        </span>
-      </div>
+      )}
     </article>
   );
 }

@@ -10,8 +10,8 @@ import {
 } from 'lucide-react';
 import { brewfatherFetch } from '../services/brewfatherApi';
 import type {
+  BatchSortOrder,
   BrewfatherBatch,
-  LayoutMode,
   TaproomSettings,
   TempUnit,
 } from '../types/brewfather';
@@ -29,39 +29,6 @@ interface SettingsModalProps {
 
 type SettingsTab = 'api' | 'display' | 'backup';
 
-function TouchToggleRow({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className="w-full min-h-[52px] px-3.5 py-2.5 rounded-xl border border-white/10 bg-slate-950/60 hover:border-white/20 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer active:scale-[0.99]"
-    >
-      <span className="text-sm text-slate-200 font-medium">{label}</span>
-      <span
-        className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-          checked ? 'bg-rose-600' : 'bg-slate-700'
-        }`}
-      >
-        <span
-          className={`inline-block h-5 w-5 rounded-full bg-white transition-transform ${
-            checked ? 'translate-x-6' : 'translate-x-1'
-          }`}
-        />
-      </span>
-    </button>
-  );
-}
-
 export function SettingsModal({
   isOpen,
   initialUserId,
@@ -77,9 +44,6 @@ export function SettingsModal({
   const [showKey, setShowKey] = useState(false);
 
   const [settings, setSettings] = useState<TaproomSettings>(initialSettings);
-  const [tapLabelsInput, setTapLabelsInput] = useState(
-    initialSettings.tapLabels.join(', ')
-  );
 
   const [testState, setTestState] = useState<{
     status: 'idle' | 'testing' | 'ok' | 'error';
@@ -100,7 +64,10 @@ export function SettingsModal({
       });
       return;
     }
-    setTestState({ status: 'testing', message: 'Connecting to Brewfather API v2…' });
+    setTestState({
+      status: 'testing',
+      message: 'Connecting to Brewfather API v2…',
+    });
     try {
       const batches = await brewfatherFetch<BrewfatherBatch[]>(
         'batches?limit=5',
@@ -109,7 +76,9 @@ export function SettingsModal({
       );
       setTestState({
         status: 'ok',
-        message: `Connected! Found ${batches.length} recent batch${batches.length === 1 ? '' : 'es'}.`,
+        message: `Connected! Found ${batches.length} recent batch${
+          batches.length === 1 ? '' : 'es'
+        }.`,
       });
     } catch (err) {
       setTestState({
@@ -121,15 +90,9 @@ export function SettingsModal({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const parsedLabels = tapLabelsInput
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-
     const nextSettings: TaproomSettings = {
       ...settings,
       breweryName: settings.breweryName.trim() || 'Badgergander Homebrewery',
-      tapLabels: parsedLabels.length > 0 ? parsedLabels : ['Left Tap', 'Right Tap'],
     };
 
     onSave(userId.trim(), apiKey.trim(), nextSettings);
@@ -152,7 +115,6 @@ export function SettingsModal({
     try {
       const imported = importConfigJson(importText);
       setSettings(imported.settings);
-      setTapLabelsInput(imported.settings.tapLabels.join(', '));
       if (imported.credentials) {
         setUserId(imported.credentials.userId);
         setApiKey(imported.credentials.apiKey);
@@ -166,14 +128,14 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/82 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/82 backdrop-blur-sm p-6"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Taproom Settings"
     >
       <div
-        className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-2xl border-t sm:border border-white/15 bg-slate-900/98 p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-xl rounded-2xl border border-white/15 bg-slate-900/98 p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -182,25 +144,25 @@ export function SettingsModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl text-slate-300 hover:text-white bg-white/5 hover:bg-white/12 transition-colors cursor-pointer"
+            className="h-9 w-9 flex items-center justify-center rounded-lg text-slate-300 hover:text-white bg-white/5 hover:bg-white/12 transition-colors cursor-pointer"
             aria-label="Close settings"
           >
-            <X className="w-6 h-6" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Touch-sized Segmented Tabs */}
-        <div className="grid grid-cols-3 gap-1.5 bg-slate-950/80 p-1.5 rounded-xl border border-white/10 my-5">
+        {/* Tabs */}
+        <div className="grid grid-cols-3 gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-white/10 my-5">
           {[
             { id: 'api' as const, label: 'Brewfather' },
-            { id: 'display' as const, label: 'Kiosk UI' },
+            { id: 'display' as const, label: 'Display' },
             { id: 'backup' as const, label: 'Export / Sync' },
           ].map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`min-h-[44px] px-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+              className={`py-2 px-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                 tab === item.id
                   ? 'bg-slate-800 text-white'
                   : 'text-slate-400 hover:text-slate-200'
@@ -211,7 +173,7 @@ export function SettingsModal({
           ))}
         </div>
 
-        <form onSubmit={handleSave} className="space-y-5">
+        <form onSubmit={handleSave} className="space-y-4">
           {tab === 'api' && (
             <>
               <p className="text-sm text-slate-400 leading-relaxed">
@@ -219,8 +181,9 @@ export function SettingsModal({
                 <span className="text-slate-200 font-medium">
                   Settings → API → Generate API Key
                 </span>{' '}
-                with <span className="font-mono text-slate-200">batches.read</span> scope.
-                Credentials stay in this browser&apos;s local storage.
+                with{' '}
+                <span className="font-mono text-slate-200">batches.read</span>{' '}
+                scope. Credentials stay in this browser&apos;s local storage.
               </p>
 
               <div>
@@ -236,7 +199,7 @@ export function SettingsModal({
                   value={userId}
                   onChange={(e) => setUserId(e.target.value)}
                   placeholder="Enter your Brewfather User ID"
-                  className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-slate-950/80 border border-white/14 text-base text-white font-mono focus:outline-none focus:border-rose-400"
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-white font-mono focus:outline-none focus:border-rose-400"
                 />
               </div>
 
@@ -254,15 +217,19 @@ export function SettingsModal({
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
                     placeholder="Enter your Brewfather API Key"
-                    className="w-full min-h-[48px] px-4 py-2.5 pr-14 rounded-xl bg-slate-950/80 border border-white/14 text-base text-white font-mono focus:outline-none focus:border-rose-400"
+                    className="w-full h-11 px-3.5 pr-11 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-white font-mono focus:outline-none focus:border-rose-400"
                   />
                   <button
                     type="button"
                     onClick={() => setShowKey((prev) => !prev)}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-400 hover:text-white cursor-pointer"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-white cursor-pointer"
                     aria-label={showKey ? 'Hide API key' : 'Show API key'}
                   >
-                    {showKey ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    {showKey ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -272,9 +239,11 @@ export function SettingsModal({
                   type="button"
                   onClick={handleTestConnection}
                   disabled={testState.status === 'testing'}
-                  className="min-h-[46px] px-4 rounded-xl border border-white/15 bg-slate-800/80 hover:bg-slate-800 text-sm font-semibold text-slate-100 transition-colors cursor-pointer whitespace-nowrap active:scale-95"
+                  className="h-10 px-4 rounded-xl border border-white/15 bg-slate-800/80 hover:bg-slate-800 text-sm font-semibold text-slate-100 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  {testState.status === 'testing' ? 'Testing…' : 'Test Connection'}
+                  {testState.status === 'testing'
+                    ? 'Testing…'
+                    : 'Test Connection'}
                 </button>
 
                 {testState.status !== 'idle' && (
@@ -300,16 +269,18 @@ export function SettingsModal({
 
               <div className="grid grid-cols-2 gap-4 pt-3 border-t border-white/10">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-200 mb-2">
+                  <label className="block text-sm font-semibold text-slate-200 mb-1.5">
                     Temperature Unit
                   </label>
-                  <div className="grid grid-cols-2 gap-1.5 bg-slate-950/80 p-1.5 rounded-xl border border-white/10">
+                  <div className="grid grid-cols-2 gap-1 bg-slate-950/80 p-1 rounded-xl border border-white/10">
                     {(['F', 'C'] as TempUnit[]).map((unit) => (
                       <button
                         key={unit}
                         type="button"
-                        onClick={() => setSettings((s) => ({ ...s, tempUnit: unit }))}
-                        className={`min-h-[42px] text-sm font-mono font-bold rounded-lg transition-colors cursor-pointer ${
+                        onClick={() =>
+                          setSettings((s) => ({ ...s, tempUnit: unit }))
+                        }
+                        className={`h-9 text-sm font-mono font-bold rounded-lg transition-colors cursor-pointer ${
                           settings.tempUnit === unit
                             ? 'bg-slate-800 text-white'
                             : 'text-slate-400 hover:text-slate-200'
@@ -324,7 +295,7 @@ export function SettingsModal({
                 <div>
                   <label
                     htmlFor="refresh-interval"
-                    className="block text-sm font-semibold text-slate-200 mb-2"
+                    className="block text-sm font-semibold text-slate-200 mb-1.5"
                   >
                     Auto-Refresh
                   </label>
@@ -337,7 +308,7 @@ export function SettingsModal({
                         refreshMinutes: Number(e.target.value),
                       }))
                     }
-                    className="w-full min-h-[54px] px-3.5 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-white font-mono focus:outline-none focus:border-rose-400"
+                    className="w-full h-11 px-3 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-white font-mono focus:outline-none focus:border-rose-400"
                   >
                     <option value={5}>Every 5 min</option>
                     <option value={15}>Every 15 min</option>
@@ -365,108 +336,106 @@ export function SettingsModal({
                   onChange={(e) =>
                     setSettings((s) => ({ ...s, breweryName: e.target.value }))
                   }
-                  className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-slate-950/80 border border-white/14 text-base text-white focus:outline-none focus:border-rose-400"
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-white focus:outline-none focus:border-rose-400"
                 />
               </div>
 
               <div>
-                <label
-                  htmlFor="tap-labels"
-                  className="block text-sm font-semibold text-slate-200 mb-1.5"
-                >
-                  Tap Slot Labels (comma-separated)
+                <label className="block text-sm font-semibold text-slate-200 mb-1.5">
+                  Batch Listing Order
                 </label>
-                <input
-                  id="tap-labels"
-                  type="text"
-                  value={tapLabelsInput}
-                  onChange={(e) => setTapLabelsInput(e.target.value)}
-                  placeholder="Left Tap, Right Tap"
-                  className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-slate-950/80 border border-white/14 text-base text-white focus:outline-none focus:border-rose-400"
-                />
-                <p className="mt-1.5 text-xs text-slate-400">
-                  Tapping a card&apos;s tap button cycles through these slots, On Deck, and Unassigned.
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-slate-200 mb-2">
-                  Screen Layout Mode
-                </label>
-                <div className="grid grid-cols-3 gap-1.5 bg-slate-950/80 p-1.5 rounded-xl border border-white/10">
+                <div className="grid grid-cols-2 gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-white/10">
                   {(
                     [
-                      { id: 'auto', label: 'Auto Detect' },
-                      { id: 'portrait', label: 'Portrait Kiosk' },
-                      { id: 'landscape', label: 'Landscape' },
-                    ] as Array<{ id: LayoutMode; label: string }>
-                  ).map((mode) => (
+                      { id: 'asc', label: 'Batch # Ascending (Oldest first)' },
+                      { id: 'desc', label: 'Batch # Descending (Newest first)' },
+                    ] as Array<{ id: BatchSortOrder; label: string }>
+                  ).map((opt) => (
                     <button
-                      key={mode.id}
+                      key={opt.id}
                       type="button"
                       onClick={() =>
-                        setSettings((s) => ({ ...s, layoutMode: mode.id }))
+                        setSettings((s) => ({ ...s, batchSortOrder: opt.id }))
                       }
-                      className={`min-h-[44px] px-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer ${
-                        settings.layoutMode === mode.id
+                      className={`py-2 px-2.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                        settings.batchSortOrder === opt.id
                           ? 'bg-slate-800 text-white'
                           : 'text-slate-400 hover:text-slate-200'
                       }`}
                     >
-                      {mode.label}
+                      {opt.label}
                     </button>
                   ))}
                 </div>
-                <p className="mt-1.5 text-xs text-slate-400">
-                  Auto Detect activates the centered Portrait Kiosk &amp; bottom touch dock whenever screen height exceeds width.
-                </p>
               </div>
 
-              <div className="space-y-3 pt-2 border-t border-white/10">
-                <TouchToggleRow
-                  label="Show Conditioning batches in On Tap list"
-                  checked={settings.includeConditioningOnTap}
-                  onChange={(val) =>
-                    setSettings((s) => ({ ...s, includeConditioningOnTap: val }))
+              <div>
+                <label
+                  htmlFor="max-ontap"
+                  className="block text-sm font-semibold text-slate-200 mb-1.5"
+                >
+                  On-Tap Display Limit (Completed Batches)
+                </label>
+                <select
+                  id="max-ontap"
+                  value={settings.maxOnTap}
+                  onChange={(e) =>
+                    setSettings((s) => ({
+                      ...s,
+                      maxOnTap: Number(e.target.value),
+                    }))
                   }
-                />
-
-                <TouchToggleRow
-                  label="Show hidden batches (to restore archived taps)"
-                  checked={settings.showHiddenBatches}
-                  onChange={(val) =>
-                    setSettings((s) => ({ ...s, showHiddenBatches: val }))
-                  }
-                />
+                  className="w-full h-11 px-3 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-white font-mono focus:outline-none focus:border-rose-400"
+                >
+                  <option value={0}>Show all Completed batches</option>
+                  <option value={2}>Show up to 2 beers</option>
+                  <option value={3}>Show up to 3 beers</option>
+                  <option value={4}>Show up to 4 beers</option>
+                  <option value={6}>Show up to 6 beers</option>
+                </select>
+                <p className="mt-1.5 text-xs text-slate-400">
+                  Beers marked <span className="text-slate-200">Completed</span>{' '}
+                  in Brewfather appear under On Tap. Beers marked{' '}
+                  <span className="text-slate-200">Conditioning</span> appear
+                  under On Deck.
+                </p>
               </div>
             </>
           )}
 
           {tab === 'backup' && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4 text-sm text-slate-300 space-y-1.5">
-                <div className="font-bold text-white">Kiosk Transfer &amp; GitHub Pages</div>
-                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                  Export your tap assignments, display settings, and optional Brewfather keys as JSON so you can paste them directly onto your 15&quot; portrait kiosk without typing long keys on a touchscreen.
+              <div className="rounded-xl border border-white/10 bg-slate-950/60 p-4 text-sm text-slate-300 space-y-1">
+                <div className="font-bold text-white">
+                  Display Transfer &amp; Backup
+                </div>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Export your display settings and optional Brewfather API keys
+                  as JSON to copy directly onto your wall display computer
+                  without retyping credentials.
                 </p>
               </div>
 
-              <TouchToggleRow
-                label="Include Brewfather API credentials in exported file"
-                checked={includeCredsInExport}
-                onChange={setIncludeCredsInExport}
-              />
+              <label className="flex items-center gap-3 cursor-pointer text-sm text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={includeCredsInExport}
+                  onChange={(e) => setIncludeCredsInExport(e.target.checked)}
+                  className="h-4 w-4 accent-rose-500 rounded cursor-pointer"
+                />
+                <span>Include Brewfather API credentials in exported file</span>
+              </label>
 
               <button
                 type="button"
                 onClick={handleDownloadBackup}
-                className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-5 rounded-xl border border-white/15 bg-slate-800/80 hover:bg-slate-800 text-sm font-semibold text-white transition-colors cursor-pointer active:scale-95"
+                className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl border border-white/15 bg-slate-800/80 hover:bg-slate-800 text-sm font-semibold text-white transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 Export Taproom Config (.json)
               </button>
 
-              <div className="pt-4 border-t border-white/10 space-y-2.5">
+              <div className="pt-4 border-t border-white/10 space-y-2">
                 <label
                   htmlFor="import-json"
                   className="block text-sm font-semibold text-slate-200"
@@ -479,14 +448,16 @@ export function SettingsModal({
                   value={importText}
                   onChange={(e) => setImportText(e.target.value)}
                   placeholder="Paste exported JSON here..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-slate-200 font-mono focus:outline-none focus:border-rose-400"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-white/14 text-xs text-slate-200 font-mono focus:outline-none focus:border-rose-400"
                 />
-                {importError && <p className="text-sm text-rose-400">{importError}</p>}
+                {importError && (
+                  <p className="text-xs text-rose-400">{importError}</p>
+                )}
                 <button
                   type="button"
                   onClick={handleImportJson}
                   disabled={!importText.trim()}
-                  className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-5 rounded-xl border border-white/15 bg-slate-800/80 hover:bg-slate-800 disabled:opacity-40 text-sm font-semibold text-white transition-colors cursor-pointer active:scale-95"
+                  className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl border border-white/15 bg-slate-800/80 hover:bg-slate-800 disabled:opacity-40 text-sm font-semibold text-white transition-colors cursor-pointer"
                 >
                   <Upload className="w-4 h-4" />
                   Apply Imported Config
@@ -495,18 +466,18 @@ export function SettingsModal({
             </div>
           )}
 
-          {/* Touch-Sized Save Footer */}
+          {/* Save Footer */}
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/12">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[48px] px-5 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+              className="h-10 px-4 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="min-h-[48px] px-6 rounded-xl bg-rose-600 hover:bg-rose-500 text-sm font-bold text-white transition-colors cursor-pointer active:scale-95"
+              className="h-10 px-5 rounded-xl bg-rose-600 hover:bg-rose-500 text-sm font-bold text-white transition-colors cursor-pointer"
             >
               Save Settings
             </button>

@@ -1,20 +1,17 @@
-import type { TapAssignment, TaproomSettings } from '../types/brewfather';
+import type { TaproomSettings } from '../types/brewfather';
 
 const KEYS = {
   USER_ID: 'bf_user_id',
   API_KEY: 'bf_api_key',
-  TAP_ASSIGNMENTS: 'bf_tap_assignments',
   SETTINGS: 'bf_taproom_settings',
 } as const;
 
 export const DEFAULT_SETTINGS: TaproomSettings = {
   breweryName: 'Badgergander Homebrewery',
-  tapLabels: ['Left Tap', 'Right Tap'],
   tempUnit: 'F',
-  layoutMode: 'auto',
   refreshMinutes: 15,
-  includeConditioningOnTap: true,
-  showHiddenBatches: false,
+  batchSortOrder: 'asc',
+  maxOnTap: 0,
 };
 
 export interface StoredCredentials {
@@ -39,41 +36,26 @@ export function clearCredentials(): void {
   localStorage.removeItem(KEYS.API_KEY);
 }
 
-export function getTapAssignments(): Record<string, TapAssignment> {
-  try {
-    const raw = localStorage.getItem(KEYS.TAP_ASSIGNMENTS);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, string>;
-    // Backward compatibility with prototype values ('Left Tap', 'Right Tap', 'On Deck')
-    const normalized: Record<string, TapAssignment> = {};
-    for (const [id, val] of Object.entries(parsed)) {
-      if (val === 'Left Tap') normalized[id] = 'tap:0';
-      else if (val === 'Right Tap') normalized[id] = 'tap:1';
-      else if (val === 'On Deck') normalized[id] = 'on-deck';
-      else normalized[id] = val;
-    }
-    return normalized;
-  } catch {
-    return {};
-  }
-}
-
-export function saveTapAssignments(map: Record<string, TapAssignment>): void {
-  localStorage.setItem(KEYS.TAP_ASSIGNMENTS, JSON.stringify(map));
-}
-
 export function getSettings(): TaproomSettings {
   try {
     const raw = localStorage.getItem(KEYS.SETTINGS);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<TaproomSettings>;
     return {
-      ...DEFAULT_SETTINGS,
-      ...parsed,
-      tapLabels:
-        Array.isArray(parsed.tapLabels) && parsed.tapLabels.length > 0
-          ? parsed.tapLabels
-          : DEFAULT_SETTINGS.tapLabels,
+      breweryName:
+        typeof parsed.breweryName === 'string' && parsed.breweryName.trim()
+          ? parsed.breweryName.trim()
+          : DEFAULT_SETTINGS.breweryName,
+      tempUnit: parsed.tempUnit === 'C' ? 'C' : 'F',
+      refreshMinutes:
+        typeof parsed.refreshMinutes === 'number' && parsed.refreshMinutes >= 0
+          ? parsed.refreshMinutes
+          : DEFAULT_SETTINGS.refreshMinutes,
+      batchSortOrder: parsed.batchSortOrder === 'desc' ? 'desc' : 'asc',
+      maxOnTap:
+        typeof parsed.maxOnTap === 'number' && parsed.maxOnTap >= 0
+          ? parsed.maxOnTap
+          : DEFAULT_SETTINGS.maxOnTap,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -85,17 +67,15 @@ export function saveSettings(settings: TaproomSettings): void {
 }
 
 export interface ExportedConfig {
-  version: 1;
+  version: 2;
   credentials?: StoredCredentials;
   settings: TaproomSettings;
-  tapAssignments: Record<string, TapAssignment>;
 }
 
 export function exportConfigJson(includeCredentials: boolean): string {
   const payload: ExportedConfig = {
-    version: 1,
+    version: 2,
     settings: getSettings(),
-    tapAssignments: getTapAssignments(),
   };
   if (includeCredentials) {
     payload.credentials = getCredentials();
@@ -105,21 +85,30 @@ export function exportConfigJson(includeCredentials: boolean): string {
 
 export function importConfigJson(jsonText: string): {
   settings: TaproomSettings;
-  tapAssignments: Record<string, TapAssignment>;
   credentials?: StoredCredentials;
 } {
   const parsed = JSON.parse(jsonText) as Partial<ExportedConfig>;
   if (!parsed || typeof parsed !== 'object') {
     throw new Error('Invalid configuration JSON.');
   }
+  const s = parsed.settings || ({} as Partial<TaproomSettings>);
   const nextSettings: TaproomSettings = {
-    ...DEFAULT_SETTINGS,
-    ...(parsed.settings || {}),
+    breweryName:
+      typeof s.breweryName === 'string' && s.breweryName.trim()
+        ? s.breweryName.trim()
+        : DEFAULT_SETTINGS.breweryName,
+    tempUnit: s.tempUnit === 'C' ? 'C' : 'F',
+    refreshMinutes:
+      typeof s.refreshMinutes === 'number' && s.refreshMinutes >= 0
+        ? s.refreshMinutes
+        : DEFAULT_SETTINGS.refreshMinutes,
+    batchSortOrder: s.batchSortOrder === 'desc' ? 'desc' : 'asc',
+    maxOnTap:
+      typeof s.maxOnTap === 'number' && s.maxOnTap >= 0
+        ? s.maxOnTap
+        : DEFAULT_SETTINGS.maxOnTap,
   };
   saveSettings(nextSettings);
-
-  const nextAssignments = parsed.tapAssignments || {};
-  saveTapAssignments(nextAssignments);
 
   if (parsed.credentials?.userId && parsed.credentials?.apiKey) {
     saveCredentials(parsed.credentials.userId, parsed.credentials.apiKey);
@@ -127,7 +116,6 @@ export function importConfigJson(jsonText: string): {
 
   return {
     settings: nextSettings,
-    tapAssignments: nextAssignments,
     credentials: parsed.credentials,
   };
 }
