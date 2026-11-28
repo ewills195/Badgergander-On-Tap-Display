@@ -28,6 +28,7 @@ import {
   saveCredentials,
   saveSettings,
 } from './utils/storage';
+import { useDpadNavigation } from './utils/useDpadNavigation';
 
 function compareByBatchOrder(
   a: BrewfatherBatch,
@@ -60,8 +61,24 @@ export default function App() {
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
+  const mainWorkspaceRef = useRef<HTMLDivElement | null>(null);
 
   const hasCredentials = Boolean(creds.userId && creds.apiKey);
+  const hasOpenModal = settingsOpen || Boolean(selectedBatch);
+
+  // Prevent Fire TV / Android WebView focus from leaking behind open modals
+  useEffect(() => {
+    const el = mainWorkspaceRef.current;
+    if (!el) return;
+    (el as HTMLElement & { inert: boolean }).inert = hasOpenModal;
+  }, [hasOpenModal]);
+
+  useDpadNavigation({
+    containerRef: mainWorkspaceRef,
+    active: !hasOpenModal,
+    trapFocus: false,
+    autoFocus: false,
+  });
 
   // Track fullscreen state
   useEffect(() => {
@@ -258,6 +275,12 @@ export default function App() {
         aria-hidden="true"
       />
 
+      {/* Background App Shell (marked inert while a modal is open so Fire TV remote stays inside the modal) */}
+      <div
+        ref={mainWorkspaceRef}
+        aria-hidden={hasOpenModal || undefined}
+        className="relative z-10 flex-1 flex flex-col w-full"
+      >
       {/* Compact Full-Width Landscape Masthead — maximizes vertical space for the beer board */}
       <header className="relative z-10 border-b border-white/10 bg-slate-950/70 backdrop-blur-md">
         <div className="w-full max-w-[2200px] mx-auto px-4 xl:px-6 py-2 flex items-center justify-between gap-4">
@@ -553,6 +576,7 @@ export default function App() {
           </div>
         )}
       </main>
+      </div>
 
       {/* Optional Detail Modal (mouse click) & Settings Modal */}
       <BatchDetailModal

@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { X } from 'lucide-react';
 import { BeerGlassIcon } from './BeerGlassIcon';
 import { FermentationChart } from './FermentationChart';
@@ -16,6 +17,7 @@ import type {
   BrewfatherReading,
   TempUnit,
 } from '../types/brewfather';
+import { useDpadNavigation } from '../utils/useDpadNavigation';
 
 interface BatchDetailModalProps {
   batch: BrewfatherBatch | null;
@@ -30,6 +32,16 @@ export function BatchDetailModal({
   tempUnit,
   onClose,
 }: BatchDetailModalProps) {
+  const modalRef = useRef<HTMLDivElement | null>(null);
+
+  useDpadNavigation({
+    containerRef: modalRef,
+    active: Boolean(batch),
+    trapFocus: true,
+    autoFocus: true,
+    onBack: onClose,
+  });
+
   if (!batch) return null;
 
   const name = getBatchName(batch);
@@ -54,6 +66,7 @@ export function BatchDetailModal({
       aria-label={`${name} recipe and batch details`}
     >
       <div
+        ref={modalRef}
         className="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl border border-white/15 bg-slate-900/98 p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -89,6 +102,7 @@ export function BatchDetailModal({
 
           <button
             type="button"
+            data-initial-focus="true"
             onClick={onClose}
             className="h-10 w-10 flex items-center justify-center rounded-xl text-slate-300 hover:text-white bg-white/5 hover:bg-white/12 transition-colors cursor-pointer shrink-0"
             aria-label="Close details"

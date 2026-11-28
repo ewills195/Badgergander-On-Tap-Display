@@ -19,15 +19,22 @@
     touch-action: manipulation;
   }
 
-  /* Clear highlight when navigating with a Fire TV remote D-Pad */
+  /* Clear highlight when navigating with a Fire TV remote D-Pad (Android WebView) */
+  button:focus,
   button:focus-visible,
+  a:focus,
   a:focus-visible,
+  input:focus,
   input:focus-visible,
+  select:focus,
   select:focus-visible,
+  textarea:focus,
   textarea:focus-visible,
+  [tabindex]:focus,
   [tabindex]:focus-visible {
-    outline: 2.5px solid #fb7185;
+    outline: 3px solid #fb7185;
     outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(251, 113, 133, 0.28);
   }
 
   .font-mono {

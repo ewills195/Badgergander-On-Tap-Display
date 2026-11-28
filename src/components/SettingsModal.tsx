@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   X,
   Eye,
@@ -16,6 +16,7 @@ import type {
   TempUnit,
 } from '../types/brewfather';
 import { exportConfigJson, importConfigJson } from '../utils/storage';
+import { useDpadNavigation } from '../utils/useDpadNavigation';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -53,6 +54,16 @@ export function SettingsModal({
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState('');
   const [includeCredsInExport, setIncludeCredsInExport] = useState(false);
+
+  const modalRef = useRef<HTMLDivElement | null>(null);
+
+  useDpadNavigation({
+    containerRef: modalRef,
+    active: isOpen,
+    trapFocus: true,
+    autoFocus: true,
+    onBack: onClose,
+  });
 
   if (!isOpen) return null;
 
@@ -135,6 +146,7 @@ export function SettingsModal({
       aria-label="Taproom Settings"
     >
       <div
+        ref={modalRef}
         className="w-full max-w-xl rounded-2xl border border-white/15 bg-slate-900/98 p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -161,6 +173,7 @@ export function SettingsModal({
             <button
               key={item.id}
               type="button"
+              data-initial-focus={item.id === 'api' ? 'true' : undefined}
               onClick={() => setTab(item.id)}
               className={`py-2 px-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                 tab === item.id
@@ -199,7 +212,7 @@ export function SettingsModal({
                   value={userId}
                   onChange={(e) => setUserId(e.target.value)}
                   placeholder="Enter your Brewfather User ID"
-                  className="w-full h-11 px-3.5 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-white font-mono focus:outline-none focus:border-rose-400"
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-white font-mono focus:border-rose-400"
                 />
               </div>
 
@@ -217,7 +230,7 @@ export function SettingsModal({
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
                     placeholder="Enter your Brewfather API Key"
-                    className="w-full h-11 px-3.5 pr-11 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-white font-mono focus:outline-none focus:border-rose-400"
+                    className="w-full h-11 px-3.5 pr-11 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-white font-mono focus:border-rose-400"
                   />
                   <button
                     type="button"
@@ -293,28 +306,35 @@ export function SettingsModal({
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="refresh-interval"
-                    className="block text-sm font-semibold text-slate-200 mb-1.5"
-                  >
+                  <label className="block text-sm font-semibold text-slate-200 mb-1.5">
                     Auto-Refresh
                   </label>
-                  <select
-                    id="refresh-interval"
-                    value={settings.refreshMinutes}
-                    onChange={(e) =>
-                      setSettings((s) => ({
-                        ...s,
-                        refreshMinutes: Number(e.target.value),
-                      }))
-                    }
-                    className="w-full h-11 px-3 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-white font-mono focus:outline-none focus:border-rose-400"
-                  >
-                    <option value={5}>Every 5 min</option>
-                    <option value={15}>Every 15 min</option>
-                    <option value={30}>Every 30 min</option>
-                    <option value={0}>Manual only</option>
-                  </select>
+                  <div className="grid grid-cols-4 gap-1 bg-slate-950/80 p-1 rounded-xl border border-white/10">
+                    {[
+                      { value: 5, label: '5m' },
+                      { value: 15, label: '15m' },
+                      { value: 30, label: '30m' },
+                      { value: 0, label: 'Off' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() =>
+                          setSettings((s) => ({
+                            ...s,
+                            refreshMinutes: opt.value,
+                          }))
+                        }
+                        className={`h-9 text-xs font-mono font-bold rounded-lg transition-colors cursor-pointer ${
+                          settings.refreshMinutes === opt.value
+                            ? 'bg-slate-800 text-white'
+                            : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </>
@@ -336,7 +356,7 @@ export function SettingsModal({
                   onChange={(e) =>
                     setSettings((s) => ({ ...s, breweryName: e.target.value }))
                   }
-                  className="w-full h-11 px-3.5 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-white focus:outline-none focus:border-rose-400"
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-white focus:border-rose-400"
                 />
               </div>
 
@@ -370,29 +390,36 @@ export function SettingsModal({
               </div>
 
               <div>
-                <label
-                  htmlFor="max-ontap"
-                  className="block text-sm font-semibold text-slate-200 mb-1.5"
-                >
+                <label className="block text-sm font-semibold text-slate-200 mb-1.5">
                   On-Tap Display Limit (Completed Batches)
                 </label>
-                <select
-                  id="max-ontap"
-                  value={settings.maxOnTap}
-                  onChange={(e) =>
-                    setSettings((s) => ({
-                      ...s,
-                      maxOnTap: Number(e.target.value),
-                    }))
-                  }
-                  className="w-full h-11 px-3 rounded-xl bg-slate-950/80 border border-white/14 text-sm text-white font-mono focus:outline-none focus:border-rose-400"
-                >
-                  <option value={0}>Show all Completed batches</option>
-                  <option value={2}>Show up to 2 beers</option>
-                  <option value={3}>Show up to 3 beers</option>
-                  <option value={4}>Show up to 4 beers</option>
-                  <option value={6}>Show up to 6 beers</option>
-                </select>
+                <div className="grid grid-cols-5 gap-1 bg-slate-950/80 p-1 rounded-xl border border-white/10">
+                  {[
+                    { value: 0, label: 'All' },
+                    { value: 2, label: '2' },
+                    { value: 3, label: '3' },
+                    { value: 4, label: '4' },
+                    { value: 6, label: '6' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        setSettings((s) => ({
+                          ...s,
+                          maxOnTap: opt.value,
+                        }))
+                      }
+                      className={`h-9 text-xs font-mono font-bold rounded-lg transition-colors cursor-pointer ${
+                        settings.maxOnTap === opt.value
+                          ? 'bg-slate-800 text-white'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
                 <p className="mt-1.5 text-xs text-slate-400">
                   Beers marked <span className="text-slate-200">Completed</span>{' '}
                   in Brewfather appear under On Tap. Beers marked{' '}
@@ -448,7 +475,7 @@ export function SettingsModal({
                   value={importText}
                   onChange={(e) => setImportText(e.target.value)}
                   placeholder="Paste exported JSON here..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-white/14 text-xs text-slate-200 font-mono focus:outline-none focus:border-rose-400"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-white/14 text-xs text-slate-200 font-mono focus:border-rose-400"
                 />
                 {importError && (
                   <p className="text-xs text-rose-400">{importError}</p>
