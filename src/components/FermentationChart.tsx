@@ -39,8 +39,8 @@ export function FermentationChart({
   }, [readings, range]);
 
   const width = 680;
-  const height = compact ? 195 : 220;
-  const pad = { top: 14, right: 52, bottom: 30, left: 60 };
+  const height = compact ? 165 : 185;
+  const pad = { top: 10, right: 46, bottom: 24, left: 56 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -202,13 +202,13 @@ export function FermentationChart({
   };
 
   return (
-    <div className="flex flex-col gap-2 pt-2.5 border-t border-white/10">
+    <div className="flex flex-col gap-1 pt-1.5 border-t border-white/10">
       {/* Compact Legend & Range Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs xl:text-sm">
-        <div className="flex flex-wrap items-center gap-3.5 text-slate-300">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] xl:text-xs">
+        <div className="flex flex-wrap items-center gap-3 text-slate-300">
           <span className="inline-flex items-center gap-1.5 font-semibold text-sky-400">
-            <span className="w-3.5 h-1 rounded-full bg-sky-400 inline-block" />
-            Gravity (SG)
+            <span className="w-3 h-1 rounded-full bg-sky-400 inline-block" />
+            Gravity
           </span>
           <button
             type="button"
@@ -220,12 +220,12 @@ export function FermentationChart({
             }`}
             title="Toggle temperature line"
           >
-            <span className="w-3.5 h-1 rounded-full bg-amber-400 inline-block" />
+            <span className="w-3 h-1 rounded-full bg-amber-400 inline-block" />
             Temp (°{tempUnit})
           </button>
           {estFg != null && (
-            <span className="inline-flex items-center gap-1.5 text-slate-300 font-mono text-xs">
-              <span className="w-3.5 border-t-2 border-dashed border-emerald-400/80 inline-block" />
+            <span className="inline-flex items-center gap-1.5 text-slate-300 font-mono text-[11px]">
+              <span className="w-3 border-t-2 border-dashed border-emerald-400/80 inline-block" />
               Target {estFg.toFixed(3)}
             </span>
           )}
@@ -241,7 +241,7 @@ export function FermentationChart({
                 setRange(key);
                 setSelectedIdx(null);
               }}
-              className={`px-2.5 py-1 text-xs font-mono font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-2 py-0.5 text-[11px] font-mono font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 range === key
                   ? 'bg-slate-800 text-white'
                   : 'text-slate-400 hover:text-slate-200'
