@@ -1,0 +1,52 @@
+name: Build Fire TV APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install npm dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build web app & sync Capacitor Android
+        run: |
+          npm run build
+          npx cap sync android
+
+      - name: Build sideloadable Fire TV APK
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Rename APK for easy sideloading
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk badgergander-firetv.apk
+
+      - name: Upload Fire TV APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: badgergander-firetv-apk
+          path: badgergander-firetv.apk
+          retention-days: 30

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Badgergander On Tap</string>
+    <string name="title_activity_main">Badgergander On Tap</string>
+    <string name="package_name">com.badgergander.ontap</string>
+    <string name="custom_url_scheme">com.badgergander.ontap</string>
+</resources>

@@ -1,0 +1,12 @@
+{
+	"appId": "com.badgergander.ontap",
+	"appName": "Badgergander On Tap",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {
+		"backgroundColor": "#090d16",
+		"allowMixedContent": false
+	}
+}

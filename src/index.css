@@ -19,6 +19,17 @@
     touch-action: manipulation;
   }
 
+  /* Clear highlight when navigating with a Fire TV remote D-Pad */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2.5px solid #fb7185;
+    outline-offset: 2px;
+  }
+
   .font-mono {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;

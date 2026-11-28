@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Dark taproom slate background -->
+    <path
+        android:fillColor="#090D16"
+        android:pathData="M0,0h320v180h-320z" />
+
+    <!-- Subtle inner border -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#33FFFFFF"
+        android:strokeWidth="2"
+        android:pathData="M10,10h300v160h-300z" />
+
+    <!-- Rose accent bar along bottom -->
+    <path
+        android:fillColor="#E11D48"
+        android:pathData="M10,164h300v6h-300z" />
+
+    <!-- Bright circular medallion crest (centered) -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M160,34a54,54 0 1,0 0,108a54,54 0 1,0 0,-108z" />
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M160,40a48,48 0 1,0 0,96a48,48 0 1,0 0,-96z" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M160,48a40,40 0 1,0 0,80a40,40 0 1,0 0,-80z" />
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M160,52a36,36 0 1,0 0,72a36,36 0 1,0 0,-72z" />
+
+    <!-- Stylized amber pint emblem inside crest -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M148,74 L172,74 L168,110 L152,110 Z" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M147,69 C147,65 153,63 157,65 C160,62 166,63 168,66 C172,66 174,69 172,73 L148,73 Z" />
+</vector>
