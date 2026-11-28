@@ -3,7 +3,8 @@
 	"appName": "Badgergander On Tap",
 	"webDir": "dist",
 	"server": {
-		"androidScheme": "https"
+		"androidScheme": "https",
+		"url": "https://ewills195.github.io/Badgergander-On-Tap-Display/"
 	},
 	"android": {
 		"backgroundColor": "#090d16",

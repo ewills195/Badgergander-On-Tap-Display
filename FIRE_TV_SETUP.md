@@ -60,6 +60,6 @@ You'll now see **Badgergander On Tap** in your Fire TV **Your Apps & Channels** 
 
 ---
 
-## Optional: Live-Load GitHub Pages Instead of Bundled Assets
+## Live Auto-Updates from GitHub Pages
 
-By default, the APK bundles the compiled web app directly inside the app. If you prefer the Fire Stick app to automatically reflect every GitHub Pages push without rebuilding the APK, uncomment `server.url` in `capacitor.config.ts` and rebuild the APK once.
+The APK is configured via `server.url` in `capacitor.config.ts` to load `https://ewills195.github.io/Badgergander-On-Tap-Display/` directly. After sideloading the APK once, future UI and code updates deployed to GitHub Pages will appear automatically on reload/relaunch without rebuilding or reinstalling the APK.
