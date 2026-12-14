@@ -59,9 +59,18 @@ export function createSampleTaproomData(): TaproomData {
         measuredOg: 1.063,
         measuredFg: 1.012,
         tastingNotes: 'Lush pineapple, ripe peach, and soft pillowy oats with a clean citrus peel finish.',
+        notes: [
+          {
+            timestamp: now - 34 * DAY_MS,
+            status: 'Brewing',
+            type: 'note',
+            note: 'Bumped the Galaxy dry hop by 20% and shifted whirlpool to 170°F for extra tropical aroma.',
+          },
+        ],
         recipe: {
           name: 'Northwoods Haze',
           style: { name: 'New England IPA' },
+          notes: 'Soft, juicy hazy IPA built on Maris Otter and flaked oats with a heavy Citra/Mosaic/Galaxy finish.',
           abv: 6.6,
           ibu: 48,
           color: 5.8,
@@ -95,9 +104,18 @@ export function createSampleTaproomData(): TaproomData {
         measuredOg: 1.055,
         measuredFg: 1.013,
         tastingNotes: 'Dark cacao nibs, toasted hazelnut, and subtle espresso roast with balanced bitterness.',
+        notes: [
+          {
+            timestamp: now - 52 * DAY_MS,
+            status: 'Brewing',
+            type: 'note',
+            note: 'Cold-steeped the Chocolate Malt overnight to keep the roast smooth with zero astringency.',
+          },
+        ],
         recipe: {
           name: 'Midnight Badger Porter',
           style: { name: 'English Porter' },
+          notes: 'Classic British pub porter balancing nutty Brown Malt and Golden Promise with earthy EKG hops.',
           abv: 5.6,
           ibu: 31,
           color: 29.4,

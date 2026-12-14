@@ -3,11 +3,14 @@ import {
   formatShortDate,
   getAbv,
   getBatchName,
+  getBatchNotes,
   getEstFg,
   getIbu,
   getOg,
+  getRecipeNotes,
   getSrm,
   getStyleName,
+  getTastingNotes,
   srmToHex,
 } from '../services/brewfatherApi';
 import type { BrewfatherBatch } from '../types/brewfather';
@@ -77,11 +80,22 @@ export function TapCard({ batch, tapNumber, onSelectBatch }: TapCardProps) {
   const yeasts = getYeastLabels(batch);
   const hasIngredients = Boolean(malts || hops.length > 0 || yeasts.length > 0);
 
-  const notes =
-    batch.tastingNotes?.trim() ||
-    batch.batchNotes?.trim() ||
-    batch.recipe?.notes?.trim() ||
-    null;
+  const tastingNotes = getTastingNotes(batch);
+  const rawRecipeNotes = getRecipeNotes(batch);
+  const rawBatchNotes = getBatchNotes(batch);
+
+  const recipeNotes =
+    rawRecipeNotes &&
+    rawRecipeNotes.toLowerCase() !== tastingNotes?.toLowerCase()
+      ? rawRecipeNotes
+      : null;
+  const batchNotes =
+    rawBatchNotes &&
+    rawBatchNotes.toLowerCase() !== tastingNotes?.toLowerCase() &&
+    rawBatchNotes.toLowerCase() !== recipeNotes?.toLowerCase()
+      ? rawBatchNotes
+      : null;
+  const hasNotes = Boolean(tastingNotes || recipeNotes || batchNotes);
 
   return (
     <button
@@ -247,12 +261,33 @@ export function TapCard({ batch, tapNumber, onSelectBatch }: TapCardProps) {
         </div>
       )}
 
-      {/* Tasting / Brewer Notes Row */}
-      {notes && (
-        <div className="relative z-10 mt-2 pt-2 border-t border-white/10">
-          <p className="text-xs xl:text-[15px] leading-snug text-slate-200/95 line-clamp-2">
-            {notes}
-          </p>
+      {/* Tasting, Recipe & Batch Notes */}
+      {hasNotes && (
+        <div className="relative z-10 mt-2 pt-2 border-t border-white/10 space-y-1.5">
+          {tastingNotes && (
+            <p className="text-xs xl:text-[14px] leading-snug text-slate-100 line-clamp-2">
+              <span className="inline-block mr-1.5 px-1.5 py-0.5 rounded bg-rose-400/15 border border-rose-400/25 text-[9px] xl:text-[10px] font-bold uppercase tracking-wider text-rose-200 align-middle">
+                Tasting
+              </span>
+              {tastingNotes}
+            </p>
+          )}
+          {recipeNotes && (
+            <p className="text-xs xl:text-[14px] leading-snug text-slate-200/95 line-clamp-2">
+              <span className="inline-block mr-1.5 px-1.5 py-0.5 rounded bg-amber-400/15 border border-amber-400/25 text-[9px] xl:text-[10px] font-bold uppercase tracking-wider text-amber-200 align-middle">
+                Recipe
+              </span>
+              {recipeNotes}
+            </p>
+          )}
+          {batchNotes && (
+            <p className="text-xs xl:text-[14px] leading-snug text-slate-200/95 line-clamp-2">
+              <span className="inline-block mr-1.5 px-1.5 py-0.5 rounded bg-sky-400/15 border border-sky-400/25 text-[9px] xl:text-[10px] font-bold uppercase tracking-wider text-sky-200 align-middle">
+                Batch
+              </span>
+              {batchNotes}
+            </p>
+          )}
         </div>
       )}
     </button>

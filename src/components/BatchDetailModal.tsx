@@ -6,11 +6,14 @@ import {
   formatShortDate,
   getAbv,
   getBatchName,
+  getBatchNoteEntries,
   getEstFg,
   getIbu,
   getOg,
+  getRecipeNotes,
   getSrm,
   getStyleName,
+  getTastingNotes,
 } from '../services/brewfatherApi';
 import type {
   BrewfatherBatch,
@@ -172,31 +175,70 @@ export function BatchDetailModal({
           </div>
         )}
 
-        {/* Tasting & Batch Notes */}
-        {(batch.tastingNotes || batch.batchNotes || batch.recipe?.notes) && (
-          <div className="py-4 border-b border-white/12 space-y-3">
-            {batch.tastingNotes && (
-              <div>
-                <div className="text-xs font-semibold text-slate-400">
-                  Tasting Notes
+        {/* Tasting, Recipe & Batch Notes */}
+        {(() => {
+          const tastingNotes = getTastingNotes(batch);
+          const recipeNotes = getRecipeNotes(batch);
+          const batchNoteEntries = getBatchNoteEntries(batch);
+          if (!tastingNotes && !recipeNotes && batchNoteEntries.length === 0) {
+            return null;
+          }
+          return (
+            <div className="py-4 border-b border-white/12 space-y-3.5">
+              {tastingNotes && (
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wider text-rose-300">
+                    Tasting Notes
+                  </div>
+                  <p className="mt-1 text-base text-slate-100 leading-relaxed whitespace-pre-line">
+                    {tastingNotes}
+                  </p>
                 </div>
-                <p className="mt-1 text-base text-slate-100 leading-relaxed">
-                  {batch.tastingNotes}
-                </p>
-              </div>
-            )}
-            {(batch.batchNotes || batch.recipe?.notes) && (
-              <div>
-                <div className="text-xs font-semibold text-slate-400">
-                  Brewer Notes
+              )}
+
+              {recipeNotes && (
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+                    Recipe Notes
+                  </div>
+                  <p className="mt-1 text-sm text-slate-200 leading-relaxed whitespace-pre-line">
+                    {recipeNotes}
+                  </p>
                 </div>
-                <p className="mt-1 text-sm text-slate-300 leading-relaxed">
-                  {batch.batchNotes || batch.recipe?.notes}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
+              )}
+
+              {batchNoteEntries.length > 0 && (
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                    Batch Notes
+                  </div>
+                  <ul className="mt-1.5 space-y-2">
+                    {batchNoteEntries.map((entry, idx) => (
+                      <li
+                        key={idx}
+                        className="rounded-lg border border-white/8 bg-slate-950/60 px-3 py-2 text-sm text-slate-200 leading-relaxed"
+                      >
+                        {(entry.status || entry.timestamp) && (
+                          <div className="text-[11px] font-mono text-slate-400 mb-0.5">
+                            {[
+                              entry.status,
+                              entry.timestamp
+                                ? formatShortDate(entry.timestamp)
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </div>
+                        )}
+                        <p className="whitespace-pre-line">{entry.text}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Recipe Bill (Fermentables / Hops / Yeast) */}
         {(fermentables.length > 0 || hops.length > 0 || yeasts.length > 0) && (

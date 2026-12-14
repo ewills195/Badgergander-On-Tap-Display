@@ -214,6 +214,67 @@ export function getStyleName(batch: BrewfatherBatch): string {
   return batch.recipe?.style?.name || batch.style || 'Custom Style';
 }
 
+export function getTastingNotes(batch: BrewfatherBatch): string | null {
+  const note =
+    batch.tasteNotes?.trim() ||
+    batch.tastingNotes?.trim() ||
+    batch.recipe?.tasteNotes?.trim() ||
+    '';
+  return note || null;
+}
+
+export function getRecipeNotes(batch: BrewfatherBatch): string | null {
+  const note = batch.recipe?.notes?.trim() || '';
+  return note || null;
+}
+
+export interface BatchNoteEntry {
+  text: string;
+  timestamp?: number;
+  status?: string;
+}
+
+/**
+ * Extracts user-authored batch notes from Brewfather v2's `batch.notes` array
+ * (ignoring auto-generated status-change entries) and any flat `batch.batchNotes`.
+ */
+export function getBatchNoteEntries(batch: BrewfatherBatch): BatchNoteEntry[] {
+  const entries: BatchNoteEntry[] = [];
+  const seen = new Set<string>();
+
+  const flat = batch.batchNotes?.trim();
+  if (flat) {
+    seen.add(flat.toLowerCase());
+    entries.push({ text: flat });
+  }
+
+  if (Array.isArray(batch.notes)) {
+    for (const item of batch.notes) {
+      if (!item || item.type === 'status') continue;
+      const text = item.note?.trim();
+      if (!text) continue;
+      // Also ignore status-change messages that lack an explicit type
+      if (/^status changed to\b/i.test(text)) continue;
+      const key = text.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      entries.push({
+        text,
+        timestamp: item.timestamp,
+        status: item.status,
+      });
+    }
+  }
+
+  return entries;
+}
+
+export function getBatchNotes(batch: BrewfatherBatch): string | null {
+  const entries = getBatchNoteEntries(batch);
+  if (entries.length === 0) return null;
+  return entries.map((e) => e.text).join(' · ');
+}
+
 export function getAbv(batch: BrewfatherBatch): number | null {
   const val = batch.measuredAbv ?? batch.abv ?? batch.recipe?.abv;
   return typeof val === 'number' && !Number.isNaN(val) ? val : null;
