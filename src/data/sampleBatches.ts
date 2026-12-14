@@ -133,6 +133,9 @@ export function createSampleTaproomData(): TaproomData {
             { name: 'East Kent Goldings', amount: 45, time: 60, use: 'Boil' },
             { name: 'Fuggle', amount: 25, time: 15, use: 'Boil' },
           ],
+          miscs: [
+            { name: 'Roasted Cacao Nibs', type: 'Flavor', use: 'Secondary', amount: 110, unit: 'g' },
+          ],
           yeasts: [{ name: 'SafAle S-04', laboratory: 'Fermentis', productId: 'S-04' }],
         },
       },

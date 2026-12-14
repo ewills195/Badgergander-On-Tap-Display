@@ -13,7 +13,13 @@ import {
   getTastingNotes,
   srmToHex,
 } from '../services/brewfatherApi';
-import type { BrewfatherBatch } from '../types/brewfather';
+import type {
+  BrewfatherBatch,
+  BrewfatherFermentable,
+  BrewfatherHop,
+  BrewfatherMisc,
+  BrewfatherYeast,
+} from '../types/brewfather';
 
 interface TapCardProps {
   batch: BrewfatherBatch;
@@ -21,47 +27,83 @@ interface TapCardProps {
   onSelectBatch: (batch: BrewfatherBatch) => void;
 }
 
-function formatFermentables(batch: BrewfatherBatch): string | null {
+function getAllFermentables(batch: BrewfatherBatch): BrewfatherFermentable[] {
   const list = batch.recipe?.fermentables;
-  if (!list || list.length === 0) return null;
+  if (!list || list.length === 0) return [];
 
-  const sorted = [...list].sort(
-    (a, b) => (b.percentage ?? b.amount ?? 0) - (a.percentage ?? a.amount ?? 0)
-  );
-  return sorted
-    .slice(0, 4)
-    .map((f) =>
-      f.percentage != null ? `${f.name} (${Math.round(f.percentage)}%)` : f.name
-    )
-    .join(', ');
+  return [...list]
+    .filter((f) => Boolean(f.name?.trim()))
+    .sort(
+      (a, b) => (b.percentage ?? b.amount ?? 0) - (a.percentage ?? a.amount ?? 0)
+    );
 }
 
-function getUniqueHopNames(batch: BrewfatherBatch): string[] {
+interface GroupedHop {
+  name: string;
+  details: string | null;
+}
+
+function formatHopTiming(hop: BrewfatherHop): string | null {
+  const use = hop.use?.trim();
+  const unit =
+    hop.timeUnit === 'day' || (!hop.timeUnit && use === 'Dry Hop') ? 'd' : 'm';
+  const timeStr = hop.time != null ? `${hop.time}${unit}` : null;
+
+  if (use && timeStr) return `${use} ${timeStr}`;
+  if (use) return use;
+  if (timeStr) return timeStr;
+  return null;
+}
+
+function getAllGroupedHops(batch: BrewfatherBatch): GroupedHop[] {
   const list = batch.recipe?.hops;
   if (!list || list.length === 0) return [];
 
-  const seen = new Set<string>();
-  const uniqueNames: string[] = [];
+  const byName = new Map<string, { name: string; timings: string[] }>();
   for (const h of list) {
     const clean = h.name?.trim();
     if (!clean) continue;
     const key = clean.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      uniqueNames.push(clean);
+    let entry = byName.get(key);
+    if (!entry) {
+      entry = { name: clean, timings: [] };
+      byName.set(key, entry);
+    }
+    const timing = formatHopTiming(h);
+    if (timing && !entry.timings.includes(timing)) {
+      entry.timings.push(timing);
     }
   }
-  return uniqueNames.slice(0, 5);
+
+  return Array.from(byName.values()).map((entry) => ({
+    name: entry.name,
+    details: entry.timings.length > 0 ? entry.timings.join(', ') : null,
+  }));
 }
 
-function getYeastLabels(batch: BrewfatherBatch): string[] {
-  const list = batch.recipe?.yeasts;
+function getDisplayMiscs(batch: BrewfatherBatch): BrewfatherMisc[] {
+  const list = batch.recipe?.miscs;
   if (!list || list.length === 0) return [];
 
-  return list.slice(0, 2).map((y) => {
-    const meta = [y.laboratory, y.productId].filter(Boolean).join(' ');
-    return meta ? `${y.name} (${meta})` : y.name;
-  });
+  const seen = new Set<string>();
+  const result: BrewfatherMisc[] = [];
+  for (const m of list) {
+    const clean = m.name?.trim();
+    if (!clean) continue;
+    const typeLower = m.type?.toLowerCase() || '';
+    if (typeLower === 'water agent' || typeLower === 'fining') continue;
+    const key = `${clean.toLowerCase()}|${(m.use || '').toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(m);
+  }
+  return result;
+}
+
+function getAllYeasts(batch: BrewfatherBatch): BrewfatherYeast[] {
+  const list = batch.recipe?.yeasts;
+  if (!list || list.length === 0) return [];
+  return list.filter((y) => Boolean(y.name?.trim()));
 }
 
 export function TapCard({ batch, tapNumber, onSelectBatch }: TapCardProps) {
@@ -75,10 +117,15 @@ export function TapCard({ batch, tapNumber, onSelectBatch }: TapCardProps) {
   const fg = batch.measuredFg ?? getEstFg(batch);
   const packagedDate = batch.bottlingDate || batch.brewDate;
 
-  const malts = formatFermentables(batch);
-  const hops = getUniqueHopNames(batch);
-  const yeasts = getYeastLabels(batch);
-  const hasIngredients = Boolean(malts || hops.length > 0 || yeasts.length > 0);
+  const fermentables = getAllFermentables(batch);
+  const hops = getAllGroupedHops(batch);
+  const miscs = getDisplayMiscs(batch);
+  const yeasts = getAllYeasts(batch);
+  const hasIngredients =
+    fermentables.length > 0 ||
+    hops.length > 0 ||
+    miscs.length > 0 ||
+    yeasts.length > 0;
 
   const tastingNotes = getTastingNotes(batch);
   const rawRecipeNotes = getRecipeNotes(batch);
@@ -226,36 +273,99 @@ export function TapCard({ batch, tapNumber, onSelectBatch }: TapCardProps) {
         </div>
       </div>
 
-      {/* Ingredients Row: Compact Malts + Scannable Hop & Yeast Chips */}
+      {/* Full Informational Ingredients Panel */}
       {hasIngredients && (
-        <div className="relative z-10 mt-2 xl:mt-3 pt-2 xl:pt-2.5 border-t border-white/10 flex flex-col gap-1.5 text-[11px] xl:text-[13px] leading-snug">
-          {malts && (
-            <div className="flex items-baseline gap-2 min-w-0">
-              <span className="font-bold uppercase tracking-wider text-[9px] xl:text-[10px] text-amber-300/90 shrink-0">
+        <div className="relative z-10 mt-2.5 xl:mt-3 pt-2.5 xl:pt-3 border-t border-white/10 space-y-2">
+          {/* All Fermentables */}
+          {fermentables.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[9px] xl:text-[10px] font-bold uppercase tracking-[0.12em] text-amber-300/90 mr-0.5 shrink-0">
                 Malts
               </span>
-              <span className="text-slate-200 truncate">{malts}</span>
+              {fermentables.map((f, idx) => (
+                <span
+                  key={`${f._id || f.name}-${idx}`}
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-400/10 border border-amber-400/20 text-[10px] xl:text-xs font-medium text-amber-100"
+                >
+                  <span>{f.name}</span>
+                  {f.percentage != null && (
+                    <span className="font-mono font-bold text-amber-300/95">
+                      {Math.round(f.percentage)}%
+                    </span>
+                  )}
+                </span>
+              ))}
             </div>
           )}
 
-          {(hops.length > 0 || yeasts.length > 0) && (
+          {/* All Hops with Usage / Timing */}
+          {hops.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[9px] xl:text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-300/90 mr-0.5 shrink-0">
+                Hops
+              </span>
               {hops.map((hop) => (
                 <span
-                  key={hop}
-                  className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-400/10 border border-emerald-400/20 text-[10px] xl:text-xs font-medium text-emerald-200"
+                  key={hop.name}
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-400/10 border border-emerald-400/20 text-[10px] xl:text-xs font-medium text-emerald-100"
                 >
-                  {hop}
+                  <span>{hop.name}</span>
+                  {hop.details && (
+                    <span className="font-mono text-[9px] xl:text-[11px] text-emerald-300/85">
+                      {hop.details}
+                    </span>
+                  )}
                 </span>
               ))}
-              {yeasts.map((yeast) => (
+            </div>
+          )}
+
+          {/* All Flavor / Spice / Herb / Other Additions */}
+          {miscs.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[9px] xl:text-[10px] font-bold uppercase tracking-[0.12em] text-violet-300/90 mr-0.5 shrink-0">
+                Additions
+              </span>
+              {miscs.map((m, idx) => (
                 <span
-                  key={yeast}
-                  className="inline-flex items-center px-2 py-0.5 rounded-md bg-sky-400/10 border border-sky-400/20 text-[10px] xl:text-xs font-medium text-sky-200"
+                  key={`${m._id || m.name}-${idx}`}
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-violet-400/10 border border-violet-400/22 text-[10px] xl:text-xs font-medium text-violet-100"
                 >
-                  {yeast}
+                  <span>{m.name}</span>
+                  {m.use && (
+                    <span className="font-mono text-[9px] xl:text-[11px] text-violet-300/85">
+                      {m.use}
+                    </span>
+                  )}
                 </span>
               ))}
+            </div>
+          )}
+
+          {/* All Yeasts */}
+          {yeasts.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[9px] xl:text-[10px] font-bold uppercase tracking-[0.12em] text-sky-300/90 mr-0.5 shrink-0">
+                Yeast
+              </span>
+              {yeasts.map((y, idx) => {
+                const meta = [y.laboratory, y.productId]
+                  .filter(Boolean)
+                  .join(' ');
+                return (
+                  <span
+                    key={`${y._id || y.name}-${idx}`}
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-sky-400/10 border border-sky-400/20 text-[10px] xl:text-xs font-medium text-sky-100"
+                  >
+                    <span>{y.name}</span>
+                    {meta && (
+                      <span className="font-mono text-[9px] xl:text-[11px] text-sky-300/85">
+                        {meta}
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
             </div>
           )}
         </div>
@@ -263,7 +373,7 @@ export function TapCard({ batch, tapNumber, onSelectBatch }: TapCardProps) {
 
       {/* Tasting, Recipe & Batch Notes */}
       {hasNotes && (
-        <div className="relative z-10 mt-2 pt-2 border-t border-white/10 space-y-1.5">
+        <div className="relative z-10 mt-2.5 pt-2 border-t border-white/10 space-y-1.5">
           {tastingNotes && (
             <p className="text-xs xl:text-[14px] leading-snug text-slate-100 line-clamp-2">
               <span className="inline-block mr-1.5 px-1.5 py-0.5 rounded bg-rose-400/15 border border-rose-400/25 text-[9px] xl:text-[10px] font-bold uppercase tracking-wider text-rose-200 align-middle">

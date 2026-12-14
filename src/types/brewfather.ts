@@ -33,8 +33,20 @@ export interface BrewfatherHop {
   amount?: number;
   alpha?: number;
   time?: number;
+  timeUnit?: string;
   use?: string;
   temp?: number;
+}
+
+export interface BrewfatherMisc {
+  _id?: string;
+  name: string;
+  type?: string;
+  use?: string;
+  amount?: number;
+  unit?: string;
+  time?: number;
+  timeUnit?: string;
 }
 
 export interface BrewfatherYeast {
@@ -61,6 +73,7 @@ export interface BrewfatherRecipe {
   batchSize?: number;
   fermentables?: BrewfatherFermentable[];
   hops?: BrewfatherHop[];
+  miscs?: BrewfatherMisc[];
   yeasts?: BrewfatherYeast[];
   notes?: string;
   tasteNotes?: string;
