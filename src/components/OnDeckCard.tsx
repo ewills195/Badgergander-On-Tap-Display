@@ -23,9 +23,10 @@ export function OnDeckCard({ batch, onSelectBatch }: OnDeckCardProps) {
   const daysIn = daysElapsedSince(batch.brewDate);
 
   return (
-    <article
+    <button
+      type="button"
       onClick={() => onSelectBatch(batch)}
-      className="group flex items-center justify-between gap-2.5 xl:gap-4 rounded-xl border border-amber-400/20 bg-slate-900/72 px-3 py-2 xl:px-4 xl:py-3 backdrop-blur-md hover:border-amber-400/45 transition-colors cursor-pointer"
+      className="group flex w-full text-left items-center justify-between gap-2.5 xl:gap-4 rounded-xl border border-amber-400/20 bg-slate-900/72 px-3 py-2 xl:px-4 xl:py-3 backdrop-blur-md hover:border-amber-400/45 transition-colors cursor-pointer"
     >
       {/* High-Level Identity */}
       <div className="flex items-center gap-2.5 xl:gap-3 min-w-0">
@@ -83,6 +84,6 @@ export function OnDeckCard({ batch, onSelectBatch }: OnDeckCardProps) {
           </div>
         </div>
       </div>
-    </article>
+    </button>
   );
 }

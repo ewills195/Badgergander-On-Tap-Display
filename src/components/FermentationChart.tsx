@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import type { BrewfatherReading, TempUnit } from '../types/brewfather';
 import {
   calcTargetAttenuationProgress,
@@ -23,6 +23,7 @@ export function FermentationChart({
   tempUnit,
   compact = false,
 }: FermentationChartProps) {
+  const gradientId = useId();
   const [range, setRange] = useState<RangeKey>('all');
   const [showTemp, setShowTemp] = useState(true);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
@@ -269,7 +270,7 @@ export function FermentationChart({
           aria-label="Fermentation specific gravity and temperature curve"
         >
           <defs>
-            <linearGradient id="sgAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.28" />
               <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.02" />
             </linearGradient>
@@ -343,7 +344,7 @@ export function FermentationChart({
 
           {/* SG area & line */}
           {chartData.sgAreaPath && (
-            <path d={chartData.sgAreaPath} fill="url(#sgAreaGrad)" />
+            <path d={chartData.sgAreaPath} fill={`url(#${gradientId})`} />
           )}
           {chartData.sgPath && (
             <path

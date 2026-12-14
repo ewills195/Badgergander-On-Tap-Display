@@ -1,9 +1,10 @@
-import type { TaproomSettings } from '../types/brewfather';
+import type { TaproomData, TaproomSettings } from '../types/brewfather';
 
 const KEYS = {
   USER_ID: 'bf_user_id',
   API_KEY: 'bf_api_key',
   SETTINGS: 'bf_taproom_settings',
+  CACHED_DATA: 'bf_taproom_cached_data_v1',
 } as const;
 
 export const DEFAULT_SETTINGS: TaproomSettings = {
@@ -118,4 +119,64 @@ export function importConfigJson(jsonText: string): {
     settings: nextSettings,
     credentials: parsed.credentials,
   };
+}
+
+interface CachedTaproomPayload {
+  userId: string;
+  data: TaproomData;
+}
+
+export function getCachedTaproomData(userId: string): TaproomData | null {
+  const trimmedUserId = userId.trim();
+  if (!trimmedUserId) return null;
+  try {
+    const raw = localStorage.getItem(KEYS.CACHED_DATA);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedTaproomPayload>;
+    if (
+      parsed.userId !== trimmedUserId ||
+      !parsed.data ||
+      typeof parsed.data !== 'object' ||
+      !Array.isArray(parsed.data.completed) ||
+      !Array.isArray(parsed.data.conditioning) ||
+      !Array.isArray(parsed.data.fermenting) ||
+      !Array.isArray(parsed.data.planning) ||
+      typeof parsed.data.fetchedAt !== 'number'
+    ) {
+      return null;
+    }
+    return {
+      ...parsed.data,
+      brewing: Array.isArray(parsed.data.brewing) ? parsed.data.brewing : [],
+      readingsByBatch:
+        parsed.data.readingsByBatch &&
+        typeof parsed.data.readingsByBatch === 'object'
+          ? parsed.data.readingsByBatch
+          : {},
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedTaproomData(
+  userId: string,
+  data: TaproomData
+): void {
+  const trimmedUserId = userId.trim();
+  if (!trimmedUserId) return;
+  try {
+    const payload: CachedTaproomPayload = { userId: trimmedUserId, data };
+    localStorage.setItem(KEYS.CACHED_DATA, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+export function clearCachedTaproomData(): void {
+  try {
+    localStorage.removeItem(KEYS.CACHED_DATA);
+  } catch {
+    // Ignore storage errors
+  }
 }

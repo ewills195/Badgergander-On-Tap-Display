@@ -16,15 +16,20 @@ import { PlanningCard } from './components/PlanningCard';
 import { BatchDetailModal } from './components/BatchDetailModal';
 import { SettingsModal } from './components/SettingsModal';
 import { createSampleTaproomData } from './data/sampleBatches';
-import { fetchAllTaproomData } from './services/brewfatherApi';
+import {
+  fetchAllTaproomData,
+  fetchBatchReadings,
+} from './services/brewfatherApi';
 import type {
   BrewfatherBatch,
   TaproomData,
   TaproomSettings,
 } from './types/brewfather';
 import {
+  getCachedTaproomData,
   getCredentials,
   getSettings,
+  saveCachedTaproomData,
   saveCredentials,
   saveSettings,
 } from './utils/storage';
@@ -49,7 +54,13 @@ export default function App() {
   const [creds, setCreds] = useState(() => getCredentials());
   const [settings, setSettings] = useState<TaproomSettings>(() => getSettings());
 
-  const [data, setData] = useState<TaproomData | null>(null);
+  const [data, setData] = useState<TaproomData | null>(() => {
+    const initialCreds = getCredentials();
+    if (initialCreds.userId && initialCreds.apiKey) {
+      return getCachedTaproomData(initialCreds.userId);
+    }
+    return null;
+  });
   const [isSampleMode, setIsSampleMode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,11 +68,13 @@ export default function App() {
   const [selectedBatch, setSelectedBatch] = useState<BrewfatherBatch | null>(
     null
   );
+  const [loadingModalReadings, setLoadingModalReadings] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
   const mainWorkspaceRef = useRef<HTMLDivElement | null>(null);
+  const activeFetchRef = useRef<AbortController | null>(null);
 
   const hasCredentials = Boolean(creds.userId && creds.apiKey);
   const hasOpenModal = settingsOpen || Boolean(selectedBatch);
@@ -151,18 +164,37 @@ export default function App() {
 
   const loadLiveData = useCallback(async (userId: string, apiKey: string) => {
     if (!userId || !apiKey) return;
+
+    activeFetchRef.current?.abort();
+    const controller = new AbortController();
+    activeFetchRef.current = controller;
+
     setLoading(true);
     setError(null);
     try {
-      const result = await fetchAllTaproomData(userId, apiKey);
+      const result = await fetchAllTaproomData(
+        userId,
+        apiKey,
+        controller.signal
+      );
+      if (controller.signal.aborted) return;
       setData(result);
+      saveCachedTaproomData(userId, result);
       setIsSampleMode(false);
     } catch (err) {
+      if (
+        controller.signal.aborted ||
+        (err instanceof DOMException && err.name === 'AbortError')
+      ) {
+        return;
+      }
       setError(
         err instanceof Error ? err.message : 'Unable to reach Brewfather API.'
       );
     } finally {
-      setLoading(false);
+      if (activeFetchRef.current === controller) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -171,13 +203,18 @@ export default function App() {
     if (!hasCredentials) return;
     loadLiveData(creds.userId, creds.apiKey);
 
+    let timer: ReturnType<typeof setInterval> | undefined;
     if (settings.refreshMinutes > 0) {
       const intervalMs = settings.refreshMinutes * 60 * 1000;
-      const timer = setInterval(() => {
+      timer = setInterval(() => {
         loadLiveData(creds.userId, creds.apiKey);
       }, intervalMs);
-      return () => clearInterval(timer);
     }
+
+    return () => {
+      if (timer) clearInterval(timer);
+      activeFetchRef.current?.abort();
+    };
   }, [
     hasCredentials,
     creds.userId,
@@ -186,7 +223,70 @@ export default function App() {
     loadLiveData,
   ]);
 
+  // Lazy-load fermentation readings for Conditioning/Completed batches on modal open
+  useEffect(() => {
+    if (
+      !selectedBatch ||
+      isSampleMode ||
+      !hasCredentials ||
+      !data ||
+      (selectedBatch.status !== 'Conditioning' &&
+        selectedBatch.status !== 'Completed') ||
+      selectedBatch._id in data.readingsByBatch
+    ) {
+      setLoadingModalReadings(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const batchId = selectedBatch._id;
+    setLoadingModalReadings(true);
+
+    fetchBatchReadings(batchId, creds.userId, creds.apiKey, controller.signal)
+      .then((readings) => {
+        if (controller.signal.aborted) return;
+        setData((prev) => {
+          if (!prev) return prev;
+          const next: TaproomData = {
+            ...prev,
+            readingsByBatch: {
+              ...prev.readingsByBatch,
+              [batchId]: readings,
+            },
+          };
+          saveCachedTaproomData(creds.userId, next);
+          return next;
+        });
+      })
+      .catch((err) => {
+        if (
+          controller.signal.aborted ||
+          (err instanceof DOMException && err.name === 'AbortError')
+        ) {
+          return;
+        }
+        console.warn(`Could not lazy-load readings for batch ${batchId}:`, err);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoadingModalReadings(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [
+    selectedBatch,
+    isSampleMode,
+    hasCredentials,
+    data,
+    creds.userId,
+    creds.apiKey,
+  ]);
+
   const handleLoadSample = () => {
+    activeFetchRef.current?.abort();
     setData(createSampleTaproomData());
     setIsSampleMode(true);
     setError(null);
@@ -203,6 +303,11 @@ export default function App() {
     if (userId && apiKey) {
       saveCredentials(userId, apiKey);
       setCreds({ userId, apiKey });
+      const cached = getCachedTaproomData(userId);
+      if (cached) {
+        setData(cached);
+        setIsSampleMode(false);
+      }
       loadLiveData(userId, apiKey);
     }
   };
@@ -213,6 +318,11 @@ export default function App() {
     setCreds(updatedCreds);
     setSettings(updatedSettings);
     if (updatedCreds.userId && updatedCreds.apiKey) {
+      const cached = getCachedTaproomData(updatedCreds.userId);
+      if (cached) {
+        setData(cached);
+        setIsSampleMode(false);
+      }
       loadLiveData(updatedCreds.userId, updatedCreds.apiKey);
     }
   };
@@ -242,10 +352,14 @@ export default function App() {
     );
   }, [data, settings.batchSortOrder]);
 
-  // RIGHT 2: Next Up — planned batches that haven't yet been brewed
+  // RIGHT 2: Next Up — active Brewing batches first, then planned batches
   const nextUpBatches = useMemo(() => {
     if (!data) return [];
-    return [...data.planning].sort((a, b) => {
+    return [...data.brewing, ...data.planning].sort((a, b) => {
+      const aBrewing = a.status === 'Brewing' ? 0 : 1;
+      const bBrewing = b.status === 'Brewing' ? 0 : 1;
+      if (aBrewing !== bBrewing) return aBrewing - bBrewing;
+
       const dateA = a.brewDate ?? Number.MAX_SAFE_INTEGER;
       const dateB = b.brewDate ?? Number.MAX_SAFE_INTEGER;
       if (dateA !== dateB) return dateA - dateB;
@@ -365,7 +479,12 @@ export default function App() {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/35 bg-rose-950/45 px-4 py-2.5 text-sm text-rose-100">
             <div className="flex items-center gap-2.5">
               <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-              <span>{error}</span>
+              <span>
+                {error}
+                {data && !isSampleMode
+                  ? ' Showing cached taplist until next sync.'
+                  : ''}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -540,7 +659,7 @@ export default function App() {
                 )}
               </section>
 
-              {/* RIGHT 2: NEXT UP (Planned batches not yet brewed) */}
+              {/* RIGHT 2: NEXT UP (Active Brewing + Planned batches) */}
               {nextUpBatches.length > 0 && (
                 <section aria-labelledby="section-nextup">
                   <div className="flex items-baseline gap-2.5 mb-2">
@@ -551,7 +670,16 @@ export default function App() {
                       Next Up
                     </h2>
                     <span className="text-xs xl:text-sm font-mono text-slate-400">
-                      {nextUpBatches.length} planned
+                      {[
+                        data.brewing.length > 0
+                          ? `${data.brewing.length} brewing`
+                          : null,
+                        data.planning.length > 0
+                          ? `${data.planning.length} planned`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </span>
                   </div>
 
@@ -578,7 +706,7 @@ export default function App() {
       </main>
       </div>
 
-      {/* Optional Detail Modal (mouse click) & Settings Modal */}
+      {/* Optional Detail Modal (mouse click / Fire TV select) & Settings Modal */}
       <BatchDetailModal
         batch={selectedBatch}
         readings={
@@ -586,6 +714,7 @@ export default function App() {
             ? data.readingsByBatch[selectedBatch._id] || []
             : []
         }
+        loadingReadings={loadingModalReadings}
         tempUnit={settings.tempUnit}
         onClose={() => setSelectedBatch(null)}
       />
