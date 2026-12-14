@@ -63,6 +63,7 @@ export interface BrewfatherRecipe {
   hops?: BrewfatherHop[];
   yeasts?: BrewfatherYeast[];
   notes?: string;
+  tasteNotes?: string;
 }
 
 export interface BrewfatherNote {
@@ -97,6 +98,7 @@ export interface BrewfatherBatch {
   measuredFg?: number;
   estimatedFg?: number;
   batchNotes?: string;
+  tasteNotes?: string;
   tastingNotes?: string;
   notes?: BrewfatherNote[];
   recipe?: BrewfatherRecipe;
