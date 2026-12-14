@@ -437,10 +437,10 @@ export default function App() {
       <header className="relative z-10 border-b border-white/10 bg-slate-950/72 backdrop-blur-md">
         <div className="w-full max-w-[2200px] mx-auto px-3 xl:px-6 py-1.5 xl:py-2 flex items-center justify-between gap-3">
           {/* Brand Lockup */}
-          <div className="flex items-center gap-2.5 xl:gap-3.5 min-w-0">
-            <BreweryLogo className="w-10 h-10 xl:w-14 xl:h-14 shrink-0" />
+          <div className="flex items-center gap-3 xl:gap-4 min-w-0">
+            <BreweryLogo className="w-14 h-14 sm:w-16 sm:h-16 xl:w-20 xl:h-20 shrink-0" />
             <div className="min-w-0">
-              <h1 className="text-lg xl:text-2xl font-extrabold tracking-tight text-white leading-tight truncate">
+              <h1 className="text-xl xl:text-3xl font-extrabold tracking-tight text-white leading-tight truncate">
                 {settings.breweryName}
               </h1>
             </div>
