@@ -22,6 +22,7 @@ import { useDpadNavigation } from '../utils/useDpadNavigation';
 interface BatchDetailModalProps {
   batch: BrewfatherBatch | null;
   readings: BrewfatherReading[];
+  loadingReadings?: boolean;
   tempUnit: TempUnit;
   onClose: () => void;
 }
@@ -29,6 +30,7 @@ interface BatchDetailModalProps {
 export function BatchDetailModal({
   batch,
   readings,
+  loadingReadings = false,
   tempUnit,
   onClose,
 }: BatchDetailModalProps) {
@@ -149,18 +151,24 @@ export function BatchDetailModal({
           </div>
         </div>
 
-        {/* Fermentation readings if available */}
-        {readings.length >= 2 && (
+        {/* Fermentation readings if available or currently lazy-loading */}
+        {(readings.length >= 2 || loadingReadings) && (
           <div className="py-4 border-b border-white/12">
             <div className="text-sm font-semibold text-slate-200 mb-1">
               Fermentation Telemetry
             </div>
-            <FermentationChart
-              readings={readings}
-              og={og}
-              estFg={estFg}
-              tempUnit={tempUnit}
-            />
+            {readings.length >= 2 ? (
+              <FermentationChart
+                readings={readings}
+                og={og}
+                estFg={estFg}
+                tempUnit={tempUnit}
+              />
+            ) : (
+              <div className="flex items-center justify-center h-28 rounded-xl border border-white/10 bg-slate-950/50 text-xs font-mono text-slate-400 animate-pulse">
+                Loading fermentation telemetry…
+              </div>
+            )}
           </div>
         )}
 

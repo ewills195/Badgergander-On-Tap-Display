@@ -32,10 +32,17 @@ export function PlanningCard({ batch, onSelectBatch }: PlanningCardProps) {
   const srm = getSrm(batch);
   const primaryYeast = batch.recipe?.yeasts?.[0];
 
+  const isBrewing = batch.status === 'Brewing';
+
   return (
-    <article
+    <button
+      type="button"
       onClick={() => onSelectBatch(batch)}
-      className="group flex flex-col justify-between rounded-xl border border-white/12 bg-slate-900/75 px-3 py-2.5 xl:px-4 xl:py-3.5 backdrop-blur-md hover:border-violet-400/45 transition-colors cursor-pointer"
+      className={`group flex w-full text-left flex-col justify-between rounded-xl border bg-slate-900/75 px-3 py-2.5 xl:px-4 xl:py-3.5 backdrop-blur-md transition-colors cursor-pointer ${
+        isBrewing
+          ? 'border-emerald-400/35 hover:border-emerald-400/60'
+          : 'border-white/12 hover:border-violet-400/45'
+      }`}
     >
       <div className="flex items-center gap-2 xl:gap-3 mb-2 xl:mb-3">
         <BeerGlassIcon srm={srm} className="w-5 h-7 xl:w-6 xl:h-9 shrink-0 opacity-95" />
@@ -67,7 +74,11 @@ export function PlanningCard({ batch, onSelectBatch }: PlanningCardProps) {
           <div className="mt-0.5 text-xs xl:text-base font-bold text-white font-mono leading-tight">
             {batch.brewDate ? formatShortDate(batch.brewDate) : 'TBD'}
           </div>
-          <div className="text-[10px] xl:text-[11px] text-violet-300 font-medium mt-0.5 truncate">
+          <div
+            className={`text-[10px] xl:text-[11px] font-medium mt-0.5 truncate ${
+              isBrewing ? 'text-emerald-400 font-semibold' : 'text-violet-300'
+            }`}
+          >
             {getRelativeBrewTiming(batch)}
           </div>
         </div>
@@ -98,6 +109,6 @@ export function PlanningCard({ batch, onSelectBatch }: PlanningCardProps) {
           )}
         </div>
       </div>
-    </article>
+    </button>
   );
 }

@@ -54,9 +54,10 @@ export function FermentingCard({
   return (
     <article className="flex flex-col justify-between rounded-xl xl:rounded-2xl border border-white/14 bg-slate-900/80 px-3 py-2 xl:px-4 xl:py-3 backdrop-blur-md">
       {/* Compact Header + Telemetry Strip */}
-      <div
+      <button
+        type="button"
         onClick={() => onSelectBatch(batch)}
-        className="group cursor-pointer rounded-lg -mx-1 px-1 py-0.5 hover:bg-white/[0.025] transition-colors"
+        className="group block w-full text-left cursor-pointer rounded-lg -mx-1 px-1 py-0.5 hover:bg-white/[0.025] transition-colors"
       >
         <div className="flex items-baseline justify-between gap-2 mb-1.5">
           <div className="flex items-baseline gap-2 min-w-0 truncate">
@@ -141,7 +142,7 @@ export function FermentingCard({
             </div>
           </div>
         </div>
-      </div>
+      </button>
 
       {/* Dual-Axis Fermentation Curve */}
       <div>

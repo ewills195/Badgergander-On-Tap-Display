@@ -21,62 +21,123 @@ function buildAuthHeader(userId: string, apiKey: string): string {
   return 'Basic ' + btoa(`${userId.trim()}:${apiKey.trim()}`);
 }
 
+const DEFAULT_FETCH_TIMEOUT_MS = 15_000;
+
+function createRequestSignal(
+  parentSignal?: AbortSignal,
+  timeoutMs = DEFAULT_FETCH_TIMEOUT_MS
+): { signal: AbortSignal; cleanup: () => void; didTimeout: () => boolean } {
+  const controller = new AbortController();
+  let timedOut = false;
+
+  const timer = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  const onParentAbort = () => {
+    controller.abort();
+  };
+
+  if (parentSignal) {
+    if (parentSignal.aborted) {
+      controller.abort();
+    } else {
+      parentSignal.addEventListener('abort', onParentAbort, { once: true });
+    }
+  }
+
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      window.clearTimeout(timer);
+      if (parentSignal) {
+        parentSignal.removeEventListener('abort', onParentAbort);
+      }
+    },
+    didTimeout: () => timedOut,
+  };
+}
+
 export async function brewfatherFetch<T>(
   endpoint: string,
   userId: string,
-  apiKey: string
+  apiKey: string,
+  options?: { signal?: AbortSignal; timeoutMs?: number }
 ): Promise<T> {
-  const response = await fetch(`${BASE_URL}/${endpoint}`, {
-    headers: {
-      Authorization: buildAuthHeader(userId, apiKey),
-      Accept: 'application/json',
-    },
-  });
+  const { signal, cleanup, didTimeout } = createRequestSignal(
+    options?.signal,
+    options?.timeoutMs
+  );
 
-  if (!response.ok) {
-    if (response.status === 401 || response.status === 403) {
+  try {
+    const response = await fetch(`${BASE_URL}/${endpoint}`, {
+      headers: {
+        Authorization: buildAuthHeader(userId, apiKey),
+        Accept: 'application/json',
+      },
+      signal,
+    });
+
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new BrewfatherApiError(
+          'Invalid Brewfather User ID or API Key, or missing batches.read scope.',
+          response.status
+        );
+      }
+      if (response.status === 429) {
+        throw new BrewfatherApiError(
+          'Brewfather API rate limit reached. Try increasing the refresh interval.',
+          429
+        );
+      }
       throw new BrewfatherApiError(
-        'Invalid Brewfather User ID or API Key, or missing batches.read scope.',
+        `Brewfather API error (${response.status} ${response.statusText})`,
         response.status
       );
     }
-    if (response.status === 429) {
+
+    return (await response.json()) as T;
+  } catch (err) {
+    if (didTimeout()) {
       throw new BrewfatherApiError(
-        'Brewfather API rate limit reached. Try increasing the refresh interval.',
-        429
+        'Brewfather API request timed out. Check your Wi-Fi connection.',
+        408
       );
     }
-    throw new BrewfatherApiError(
-      `Brewfather API error (${response.status} ${response.statusText})`,
-      response.status
-    );
+    throw err;
+  } finally {
+    cleanup();
   }
-
-  return response.json() as Promise<T>;
 }
 
 async function fetchBatchesByStatus(
   status: BatchStatus,
   userId: string,
   apiKey: string,
-  limit = 50
+  limit = 50,
+  signal?: AbortSignal
 ): Promise<BrewfatherBatch[]> {
   return brewfatherFetch<BrewfatherBatch[]>(
     `batches?status=${encodeURIComponent(status)}&complete=true&limit=${limit}`,
     userId,
-    apiKey
+    apiKey,
+    { signal }
   );
 }
 
 export async function fetchBatchReadings(
   batchId: string,
   userId: string,
-  apiKey: string
+  apiKey: string,
+  signal?: AbortSignal
 ): Promise<BrewfatherReading[]> {
   const raw = await brewfatherFetch<BrewfatherReading[]>(
     `batches/${encodeURIComponent(batchId)}/readings`,
     userId,
-    apiKey
+    apiKey,
+    { signal }
   );
 
   return raw
@@ -90,25 +151,34 @@ export async function fetchBatchReadings(
 
 export async function fetchAllTaproomData(
   userId: string,
-  apiKey: string
+  apiKey: string,
+  signal?: AbortSignal
 ): Promise<TaproomData> {
   const [completed, conditioning, fermenting, brewing, planning] =
     await Promise.all([
-      fetchBatchesByStatus('Completed', userId, apiKey, 50),
-      fetchBatchesByStatus('Conditioning', userId, apiKey, 25),
-      fetchBatchesByStatus('Fermenting', userId, apiKey, 25),
-      fetchBatchesByStatus('Brewing', userId, apiKey, 10),
-      fetchBatchesByStatus('Planning', userId, apiKey, 25),
+      fetchBatchesByStatus('Completed', userId, apiKey, 50, signal),
+      fetchBatchesByStatus('Conditioning', userId, apiKey, 25, signal),
+      fetchBatchesByStatus('Fermenting', userId, apiKey, 25, signal),
+      fetchBatchesByStatus('Brewing', userId, apiKey, 10, signal),
+      fetchBatchesByStatus('Planning', userId, apiKey, 25, signal),
     ]);
 
-  // Fetch telemetry readings for active fermenting and conditioning batches
-  const telemetryBatches = [...fermenting, ...conditioning];
+  // Eagerly fetch telemetry readings only for active fermenting batches;
+  // conditioning/completed readings are lazy-loaded when opening batch details.
   const readingsEntries = await Promise.all(
-    telemetryBatches.map(async (batch) => {
+    fermenting.map(async (batch) => {
       try {
-        const readings = await fetchBatchReadings(batch._id, userId, apiKey);
+        const readings = await fetchBatchReadings(
+          batch._id,
+          userId,
+          apiKey,
+          signal
+        );
         return [batch._id, readings] as const;
       } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          throw err;
+        }
         console.warn(`Could not load readings for batch ${batch._id}:`, err);
         return [batch._id, [] as BrewfatherReading[]] as const;
       }

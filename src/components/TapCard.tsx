@@ -83,9 +83,10 @@ export function TapCard({ batch, onSelectBatch }: TapCardProps) {
     null;
 
   return (
-    <article
+    <button
+      type="button"
       onClick={() => onSelectBatch(batch)}
-      className="group relative flex flex-col rounded-xl xl:rounded-2xl border border-white/14 bg-slate-900/80 px-3 py-2.5 xl:px-5 xl:py-4 backdrop-blur-md transition-colors hover:border-rose-400/45 cursor-pointer"
+      className="group relative flex w-full flex-col text-left rounded-xl xl:rounded-2xl border border-white/14 bg-slate-900/80 px-3 py-2.5 xl:px-5 xl:py-4 backdrop-blur-md transition-colors hover:border-rose-400/45 cursor-pointer"
     >
       {/* Top Row: Identity (Left) + Primary Beer Stats (Right) */}
       <div className="flex items-center justify-between gap-2.5">
@@ -203,6 +204,6 @@ export function TapCard({ batch, onSelectBatch }: TapCardProps) {
           </p>
         </div>
       )}
-    </article>
+    </button>
   );
 }
