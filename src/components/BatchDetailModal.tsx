@@ -60,6 +60,7 @@ export function BatchDetailModal({
 
   const fermentables = batch.recipe?.fermentables || [];
   const hops = batch.recipe?.hops || [];
+  const miscs = batch.recipe?.miscs || [];
   const yeasts = batch.recipe?.yeasts || [];
 
   return (
@@ -240,12 +241,15 @@ export function BatchDetailModal({
           );
         })()}
 
-        {/* Recipe Bill (Fermentables / Hops / Yeast) */}
-        {(fermentables.length > 0 || hops.length > 0 || yeasts.length > 0) && (
+        {/* Recipe Bill (Fermentables / Hops / Additions / Yeast) */}
+        {(fermentables.length > 0 ||
+          hops.length > 0 ||
+          miscs.length > 0 ||
+          yeasts.length > 0) && (
           <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-5 text-sm">
             {fermentables.length > 0 && (
               <div>
-                <div className="font-bold text-slate-200 mb-2">Fermentables</div>
+                <div className="font-bold text-amber-300 mb-2">Fermentables</div>
                 <ul className="space-y-1.5 text-slate-300">
                   {fermentables.map((f, idx) => (
                     <li
@@ -266,7 +270,7 @@ export function BatchDetailModal({
 
             {hops.length > 0 && (
               <div>
-                <div className="font-bold text-slate-200 mb-2">Hops</div>
+                <div className="font-bold text-emerald-300 mb-2">Hops</div>
                 <ul className="space-y-1.5 text-slate-300">
                   {hops.map((h, idx) => (
                     <li
@@ -277,7 +281,12 @@ export function BatchDetailModal({
                       <span className="font-mono text-slate-200 shrink-0">
                         {h.use || ''}{' '}
                         {h.time != null
-                          ? `${h.time}${h.use === 'Dry Hop' ? 'd' : 'm'}`
+                          ? `${h.time}${
+                              h.timeUnit === 'day' ||
+                              (!h.timeUnit && h.use === 'Dry Hop')
+                                ? 'd'
+                                : 'm'
+                            }`
                           : ''}
                       </span>
                     </li>
@@ -288,7 +297,7 @@ export function BatchDetailModal({
 
             {yeasts.length > 0 && (
               <div>
-                <div className="font-bold text-slate-200 mb-2">Yeast</div>
+                <div className="font-bold text-sky-300 mb-2">Yeast</div>
                 <ul className="space-y-1.5 text-slate-300">
                   {yeasts.map((y, idx) => (
                     <li key={`${y._id || y.name}-${idx}`}>
@@ -298,6 +307,27 @@ export function BatchDetailModal({
                           {[y.laboratory, y.productId].filter(Boolean).join(' · ')}
                         </div>
                       )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {miscs.length > 0 && (
+              <div className="sm:col-span-3 pt-3 border-t border-white/10">
+                <div className="font-bold text-violet-300 mb-2">
+                  Additions &amp; Miscs
+                </div>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-slate-300">
+                  {miscs.map((m, idx) => (
+                    <li
+                      key={`${m._id || m.name}-${idx}`}
+                      className="flex justify-between gap-2"
+                    >
+                      <span className="truncate">{m.name}</span>
+                      <span className="font-mono text-xs text-slate-400 shrink-0">
+                        {[m.type, m.use].filter(Boolean).join(' · ')}
+                      </span>
                     </li>
                   ))}
                 </ul>
