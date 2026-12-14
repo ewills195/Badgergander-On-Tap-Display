@@ -69,13 +69,13 @@ export function BatchDetailModal({
     >
       <div
         ref={modalRef}
-        className="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl border border-white/15 bg-slate-900/98 p-6 shadow-2xl"
+        className="animate-modal-in w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl border border-white/15 bg-slate-900/98 p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/12">
           <div className="flex items-center gap-4 min-w-0">
-            <BeerGlassIcon srm={srm} className="w-10 h-14 shrink-0" />
+            <BeerGlassIcon srm={srm} style={style} className="w-10 h-14 shrink-0" />
             <div className="min-w-0">
               <h2 className="text-2xl font-extrabold text-white tracking-tight leading-tight">
                 {name}
