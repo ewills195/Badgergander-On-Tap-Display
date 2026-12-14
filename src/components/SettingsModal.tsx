@@ -147,7 +147,7 @@ export function SettingsModal({
     >
       <div
         ref={modalRef}
-        className="w-full max-w-xl rounded-2xl border border-white/15 bg-slate-900/98 p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="animate-modal-in w-full max-w-xl rounded-2xl border border-white/15 bg-slate-900/98 p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

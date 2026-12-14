@@ -52,12 +52,27 @@ export function FermentingCard({
   const daysIn = daysElapsedSince(batch.fermentationStartDate || batch.brewDate);
 
   return (
-    <article className="flex flex-col justify-between rounded-xl xl:rounded-2xl border border-white/14 bg-slate-900/80 px-3 py-2 xl:px-4 xl:py-3 backdrop-blur-md">
+    <article className="relative flex flex-col justify-between overflow-hidden rounded-xl xl:rounded-2xl border border-white/12 bg-slate-900/78 px-3.5 py-2.5 xl:px-4 xl:py-3.5 backdrop-blur-md shadow-[0_12px_32px_-14px_rgba(0,0,0,0.78)]">
+      {/* Top-edge specular highlight */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/25 to-transparent"
+      />
+      {/* Subtle cool telemetry ambient glow */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 60% 45% at 85% 0%, rgba(56,189,248,0.09), transparent 70%)',
+        }}
+      />
+
       {/* Compact Header + Telemetry Strip */}
       <button
         type="button"
         onClick={() => onSelectBatch(batch)}
-        className="group block w-full text-left cursor-pointer rounded-lg -mx-1 px-1 py-0.5 hover:bg-white/[0.025] transition-colors"
+        className="relative z-10 group block w-full text-left cursor-pointer rounded-lg -mx-1 px-1 py-0.5 hover:bg-white/[0.03] transition-colors"
       >
         <div className="flex items-baseline justify-between gap-2 mb-1.5">
           <div className="flex items-baseline gap-2 min-w-0 truncate">
@@ -90,15 +105,15 @@ export function FermentingCard({
           </div>
 
           {isLive && (
-            <span className="inline-flex items-center gap-1.5 text-[11px] xl:text-xs font-mono font-semibold text-emerald-400 whitespace-nowrap shrink-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/25 text-[10px] xl:text-xs font-mono font-semibold text-emerald-300 whitespace-nowrap shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               Live
             </span>
           )}
         </div>
 
         {/* Condensed 4-Column Instrument Strip */}
-        <div className="grid grid-cols-4 divide-x divide-white/12 border-t border-white/10 pt-1.5 pb-1 text-center">
+        <div className="grid grid-cols-4 divide-x divide-white/10 border-t border-white/10 pt-1.5 pb-1 text-center">
           <div className="px-1">
             <div className="text-[9px] xl:text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               SG
@@ -142,10 +157,23 @@ export function FermentingCard({
             </div>
           </div>
         </div>
+
+        {/* Sleek Attenuation Progress Bar */}
+        {progressPct != null && (
+          <div
+            className="mt-1.5 mb-0.5 h-1.5 w-full rounded-full bg-slate-950/90 border border-white/8 overflow-hidden"
+            aria-label={`Fermentation attenuation ${progressPct.toFixed(0)}%`}
+          >
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400 shadow-[0_0_12px_rgba(56,189,248,0.55)] transition-all duration-500"
+              style={{ width: `${Math.max(4, Math.min(100, progressPct))}%` }}
+            />
+          </div>
+        )}
       </button>
 
       {/* Dual-Axis Fermentation Curve */}
-      <div>
+      <div className="relative z-10">
         <FermentationChart
           readings={readings}
           og={og}

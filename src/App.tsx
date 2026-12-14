@@ -367,8 +367,28 @@ export default function App() {
     });
   }, [data]);
 
+  const [clockText, setClockText] = useState(() =>
+    new Date().toLocaleTimeString(undefined, {
+      hour: 'numeric',
+      minute: '2-digit',
+    })
+  );
+
+  useEffect(() => {
+    const updateClock = () => {
+      setClockText(
+        new Date().toLocaleTimeString(undefined, {
+          hour: 'numeric',
+          minute: '2-digit',
+        })
+      );
+    };
+    const id = window.setInterval(updateClock, 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
   const syncSummaryText = data
-    ? `${isSampleMode ? 'Sample preview' : 'Synced'} ${new Date(
+    ? `${isSampleMode ? 'Sample' : 'Synced'} ${new Date(
         data.fetchedAt
       ).toLocaleTimeString(undefined, {
         hour: 'numeric',
@@ -376,16 +396,34 @@ export default function App() {
       })}`
     : 'Not connected';
 
+  const statusDotClass = error
+    ? 'bg-rose-400'
+    : loading
+    ? 'bg-sky-400 animate-pulse'
+    : isSampleMode
+    ? 'bg-amber-400'
+    : data
+    ? 'bg-emerald-400 animate-pulse'
+    : 'bg-slate-500';
+
   return (
     <div className="relative min-h-screen w-full flex flex-col bg-[#090d16] text-slate-100 overflow-x-hidden">
-      {/* Backdrop Image + Measured Scrim */}
+      {/* Backdrop Image + Measured Scrim + Atmospheric Vignette */}
       <div
         className="fixed inset-0 z-0 pointer-events-none bg-cover bg-center"
         style={{ backgroundImage: `url(${taproomBackdrop})` }}
         aria-hidden="true"
       />
       <div
-        className="fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-[#090d16]/86 via-[#090d16]/82 to-[#090d16]/95"
+        className="fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-[#090d16]/88 via-[#090d16]/80 to-[#090d16]/96"
+        aria-hidden="true"
+      />
+      <div
+        className="fixed inset-0 z-0 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(ellipse 85% 75% at 50% 40%, transparent 45%, rgba(4, 7, 15, 0.72) 100%)',
+        }}
         aria-hidden="true"
       />
 
@@ -396,7 +434,7 @@ export default function App() {
         className="relative z-10 flex-1 flex flex-col w-full"
       >
       {/* Compact Full-Width Landscape Masthead — maximizes vertical space for the beer board */}
-      <header className="relative z-10 border-b border-white/10 bg-slate-950/70 backdrop-blur-md">
+      <header className="relative z-10 border-b border-white/10 bg-slate-950/72 backdrop-blur-md">
         <div className="w-full max-w-[2200px] mx-auto px-3 xl:px-6 py-1.5 xl:py-2 flex items-center justify-between gap-3">
           {/* Brand Lockup */}
           <div className="flex items-center gap-2.5 xl:gap-3.5 min-w-0">
@@ -408,50 +446,58 @@ export default function App() {
             </div>
           </div>
 
-          {/* Quiet Right Utilities */}
-          <div className="flex items-center gap-2 xl:gap-2.5 shrink-0">
-            <span className="hidden sm:inline text-xs xl:text-sm font-mono text-slate-400 mr-1">
-              {loading ? 'Syncing…' : syncSummaryText}
-            </span>
+          {/* Kiosk Status Pill + Live Clock + Auto-Dimming Utilities */}
+          <div className="flex items-center gap-2.5 xl:gap-3.5 shrink-0">
+            <div className="hidden sm:flex items-center gap-2.5">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 border border-white/10 text-[11px] xl:text-xs font-mono text-slate-300">
+                <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
+                {loading ? 'Syncing…' : syncSummaryText}
+              </span>
+              <span className="hidden md:inline text-xs xl:text-sm font-mono font-semibold text-slate-300/90 tracking-tight">
+                {clockText}
+              </span>
+            </div>
 
-            {hasCredentials && (
+            <div className="flex items-center gap-1.5 xl:gap-2 opacity-40 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200">
+              {hasCredentials && (
+                <button
+                  type="button"
+                  onClick={() => loadLiveData(creds.userId, creds.apiKey)}
+                  disabled={loading}
+                  className="h-8 xl:h-9 inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg border border-white/10 bg-slate-900/75 hover:bg-slate-800 text-xs font-semibold text-slate-200 transition-colors cursor-pointer disabled:opacity-50"
+                  title="Refresh Brewfather data"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
+                  />
+                  <span className="hidden md:inline">Sync</span>
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => loadLiveData(creds.userId, creds.apiKey)}
-                disabled={loading}
-                className="h-8 xl:h-9 inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg border border-white/10 bg-slate-900/70 hover:bg-slate-800 text-xs font-semibold text-slate-200 transition-colors cursor-pointer disabled:opacity-50"
-                title="Refresh Brewfather data"
+                onClick={handleToggleFullscreen}
+                className="h-8 w-8 xl:h-9 xl:w-9 inline-flex items-center justify-center rounded-lg border border-white/10 bg-slate-900/75 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
+                title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen display'}
+                aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen display'}
               >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
-                />
-                <span className="hidden md:inline">Sync</span>
+                {isFullscreen ? (
+                  <Minimize2 className="w-4 h-4" />
+                ) : (
+                  <Maximize2 className="w-4 h-4" />
+                )}
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={handleToggleFullscreen}
-              className="h-8 w-8 xl:h-9 xl:w-9 inline-flex items-center justify-center rounded-lg border border-white/10 bg-slate-900/70 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
-              title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen display'}
-              aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen display'}
-            >
-              {isFullscreen ? (
-                <Minimize2 className="w-4 h-4" />
-              ) : (
-                <Maximize2 className="w-4 h-4" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              className="h-8 xl:h-9 inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg border border-white/12 bg-slate-900/80 hover:bg-slate-800 text-xs font-semibold text-slate-200 hover:text-white transition-colors cursor-pointer"
-              title="Taproom settings"
-            >
-              <Settings className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Settings</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                className="h-8 xl:h-9 inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg border border-white/12 bg-slate-900/80 hover:bg-slate-800 text-xs font-semibold text-slate-200 hover:text-white transition-colors cursor-pointer"
+                title="Taproom settings"
+              >
+                <Settings className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Settings</span>
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -563,19 +609,21 @@ export default function App() {
             <div className="md:col-span-6 landscape:col-span-6 flex flex-col gap-3.5 xl:gap-5 min-w-0">
               {/* LEFT 1: ON TAP */}
               <section aria-labelledby="section-ontap">
-                <div className="flex items-baseline justify-between gap-3 mb-2">
-                  <div className="flex items-baseline gap-2.5">
-                    <h2
-                      id="section-ontap"
-                      className="text-base xl:text-xl font-extrabold text-white tracking-tight uppercase"
-                    >
-                      On Tap
-                    </h2>
-                    <span className="text-xs xl:text-sm font-mono text-slate-400">
-                      {onTapBatches.length}{' '}
-                      {onTapBatches.length === 1 ? 'beer' : 'beers'}
-                    </span>
-                  </div>
+                <div className="flex items-center gap-2.5 mb-2.5">
+                  <h2
+                    id="section-ontap"
+                    className="text-sm xl:text-lg font-extrabold text-white tracking-[0.08em] uppercase shrink-0"
+                  >
+                    On Tap
+                  </h2>
+                  <span className="px-2 py-0.5 rounded-full bg-white/8 border border-white/10 text-[11px] xl:text-xs font-mono text-slate-300 shrink-0">
+                    {onTapBatches.length}{' '}
+                    {onTapBatches.length === 1 ? 'beer' : 'beers'}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="flex-1 h-px bg-gradient-to-r from-white/14 to-transparent"
+                  />
                 </div>
 
                 {onTapBatches.length === 0 ? (
@@ -584,10 +632,11 @@ export default function App() {
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2.5 xl:gap-3.5">
-                    {onTapBatches.map((batch) => (
+                    {onTapBatches.map((batch, idx) => (
                       <TapCard
                         key={batch._id}
                         batch={batch}
+                        tapNumber={idx + 1}
                         onSelectBatch={setSelectedBatch}
                       />
                     ))}
@@ -598,16 +647,20 @@ export default function App() {
               {/* LEFT 2: ON DECK (Conditioning batches only — high-level detail) */}
               {onDeckBatches.length > 0 && (
                 <section aria-labelledby="section-ondeck">
-                  <div className="flex items-baseline gap-2.5 mb-2">
+                  <div className="flex items-center gap-2.5 mb-2.5">
                     <h2
                       id="section-ondeck"
-                      className="text-base xl:text-xl font-extrabold text-amber-200 tracking-tight uppercase"
+                      className="text-sm xl:text-lg font-extrabold text-amber-200 tracking-[0.08em] uppercase shrink-0"
                     >
                       On Deck
                     </h2>
-                    <span className="text-xs xl:text-sm font-mono text-slate-400">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-400/10 border border-amber-400/20 text-[11px] xl:text-xs font-mono text-amber-200/90 shrink-0">
                       {onDeckBatches.length} conditioning
                     </span>
+                    <span
+                      aria-hidden="true"
+                      className="flex-1 h-px bg-gradient-to-r from-amber-300/20 to-transparent"
+                    />
                   </div>
 
                   <div className="flex flex-col gap-2 xl:gap-2.5">
@@ -627,16 +680,20 @@ export default function App() {
             <div className="md:col-span-6 landscape:col-span-6 flex flex-col gap-3.5 xl:gap-5 min-w-0">
               {/* RIGHT 1: FERMENTING */}
               <section aria-labelledby="section-fermenting">
-                <div className="flex items-baseline gap-2.5 mb-2">
+                <div className="flex items-center gap-2.5 mb-2.5">
                   <h2
                     id="section-fermenting"
-                    className="text-base xl:text-xl font-extrabold text-white tracking-tight uppercase"
+                    className="text-sm xl:text-lg font-extrabold text-white tracking-[0.08em] uppercase shrink-0"
                   >
                     Fermenting
                   </h2>
-                  <span className="text-xs xl:text-sm font-mono text-slate-400">
+                  <span className="px-2 py-0.5 rounded-full bg-sky-400/10 border border-sky-400/20 text-[11px] xl:text-xs font-mono text-sky-200 shrink-0">
                     {fermentingBatches.length} active
                   </span>
+                  <span
+                    aria-hidden="true"
+                    className="flex-1 h-px bg-gradient-to-r from-sky-300/20 to-transparent"
+                  />
                 </div>
 
                 {fermentingBatches.length === 0 ? (
@@ -662,14 +719,14 @@ export default function App() {
               {/* RIGHT 2: NEXT UP (Active Brewing + Planned batches) */}
               {nextUpBatches.length > 0 && (
                 <section aria-labelledby="section-nextup">
-                  <div className="flex items-baseline gap-2.5 mb-2">
+                  <div className="flex items-center gap-2.5 mb-2.5">
                     <h2
                       id="section-nextup"
-                      className="text-base xl:text-xl font-extrabold text-white tracking-tight uppercase"
+                      className="text-sm xl:text-lg font-extrabold text-white tracking-[0.08em] uppercase shrink-0"
                     >
                       Next Up
                     </h2>
-                    <span className="text-xs xl:text-sm font-mono text-slate-400">
+                    <span className="px-2 py-0.5 rounded-full bg-violet-400/10 border border-violet-400/20 text-[11px] xl:text-xs font-mono text-violet-200 shrink-0">
                       {[
                         data.brewing.length > 0
                           ? `${data.brewing.length} brewing`
@@ -681,6 +738,10 @@ export default function App() {
                         .filter(Boolean)
                         .join(' · ')}
                     </span>
+                    <span
+                      aria-hidden="true"
+                      className="flex-1 h-px bg-gradient-to-r from-violet-300/20 to-transparent"
+                    />
                   </div>
 
                   <div

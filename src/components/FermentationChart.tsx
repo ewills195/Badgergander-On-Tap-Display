@@ -16,6 +16,40 @@ interface FermentationChartProps {
 
 type RangeKey = 'all' | '7d' | '48h';
 
+/**
+ * Builds a smooth cubic Bezier path (Catmull-Rom with clamped tangents so
+ * sharp fermentation steps never overshoot or create loops).
+ */
+function buildSmoothPath(pts: Array<{ x: number; y: number }>): string {
+  if (pts.length === 0) return '';
+  if (pts.length === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  if (pts.length === 2) {
+    return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)} L ${pts[1].x.toFixed(1)} ${pts[1].y.toFixed(1)}`;
+  }
+
+  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+
+    // Clamp Y control points within segment bounds to keep curves monotonic
+    const minY = Math.min(p1.y, p2.y);
+    const maxY = Math.max(p1.y, p2.y);
+    const clampedCp1y = Math.max(minY, Math.min(maxY, cp1y));
+    const clampedCp2y = Math.max(minY, Math.min(maxY, cp2y));
+
+    d += ` C ${cp1x.toFixed(1)} ${clampedCp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${clampedCp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
 export function FermentationChart({
   readings,
   og,
@@ -23,7 +57,8 @@ export function FermentationChart({
   tempUnit,
   compact = false,
 }: FermentationChartProps) {
-  const gradientId = useId();
+  const uid = useId();
+  const gradientId = `sgAreaGrad-${uid}`;
   const [range, setRange] = useState<RangeKey>('all');
   const [showTemp, setShowTemp] = useState(true);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
@@ -41,7 +76,7 @@ export function FermentationChart({
 
   const width = 680;
   const height = compact ? 165 : 185;
-  const pad = { top: 10, right: 46, bottom: 24, left: 56 };
+  const pad = { top: 12, right: 46, bottom: 24, left: 56 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -94,17 +129,15 @@ export function FermentationChart({
         r,
       }));
 
-    const buildPath = (pts: Array<{ x: number; y: number }>) =>
-      pts
-        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-        .join(' ');
-
-    const sgPath = buildPath(sgPoints);
+    const sgPath = buildSmoothPath(sgPoints);
     const sgAreaPath =
       sgPoints.length > 1
         ? `${sgPath} L ${sgPoints[sgPoints.length - 1].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} L ${sgPoints[0].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} Z`
         : '';
-    const tempPath = buildPath(tempPoints);
+    const tempPath = buildSmoothPath(tempPoints);
+
+    const latestSgPoint =
+      sgPoints.length > 0 ? sgPoints[sgPoints.length - 1] : null;
 
     const sgTicks = [0, 0.33, 0.66, 1].map((f) => {
       const val = sgMax - f * sgSpan;
@@ -135,6 +168,7 @@ export function FermentationChart({
       timeSpan,
       sgPoints,
       tempPoints,
+      latestSgPoint,
       sgPath,
       sgAreaPath,
       tempPath,
@@ -159,6 +193,8 @@ export function FermentationChart({
   const activeReading =
     selectedIdx != null && filtered[selectedIdx] ? filtered[selectedIdx] : null;
   const activeX = activeReading ? chartData.xFor(activeReading.time) : null;
+  const activeXPercent =
+    activeX != null ? Math.max(18, Math.min(82, (activeX / width) * 100)) : 50;
   const activeAtten =
     activeReading?.sg != null
       ? calcTargetAttenuationProgress(og, activeReading.sg, estFg)
@@ -254,7 +290,7 @@ export function FermentationChart({
         </div>
       </div>
 
-      {/* SVG Curve */}
+      {/* SVG Curve + Floating Glass Tooltip */}
       <div className="relative w-full">
         <svg
           viewBox={`0 0 ${width} ${height}`}
@@ -271,8 +307,8 @@ export function FermentationChart({
         >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.02" />
+              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -284,7 +320,7 @@ export function FermentationChart({
                 x2={width - pad.right}
                 y1={tick.y}
                 y2={tick.y}
-                stroke="rgba(255,255,255,0.08)"
+                stroke="rgba(255,255,255,0.07)"
                 strokeWidth="1"
               />
               <text
@@ -319,9 +355,13 @@ export function FermentationChart({
               x={tick.x}
               y={height - 6}
               textAnchor={
-                i === 0 ? 'start' : i === chartData.xTicks.length - 1 ? 'end' : 'middle'
+                i === 0
+                  ? 'start'
+                  : i === chartData.xTicks.length - 1
+                  ? 'end'
+                  : 'middle'
               }
-              className="fill-slate-300 text-[13px] font-mono font-medium"
+              className="fill-slate-400 text-[12px] font-mono font-medium"
             >
               {tick.label}
             </text>
@@ -338,11 +378,11 @@ export function FermentationChart({
                 y2={chartData.estFgY}
                 stroke="rgba(52, 211, 153, 0.72)"
                 strokeDasharray="6 5"
-                strokeWidth="1.75"
+                strokeWidth="1.6"
               />
             )}
 
-          {/* SG area & line */}
+          {/* SG smooth area & spline */}
           {chartData.sgAreaPath && (
             <path d={chartData.sgAreaPath} fill={`url(#${gradientId})`} />
           )}
@@ -357,17 +397,38 @@ export function FermentationChart({
             />
           )}
 
-          {/* Temperature line */}
+          {/* Temperature smooth spline */}
           {showTemp && chartData.tempPath && (
             <path
               d={chartData.tempPath}
               fill="none"
               stroke="#fb923c"
-              strokeWidth="2.4"
+              strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              strokeOpacity="0.92"
+              strokeOpacity="0.88"
             />
+          )}
+
+          {/* Glowing live endpoint dot on latest SG point */}
+          {chartData.latestSgPoint && !activeReading && (
+            <g>
+              <circle
+                cx={chartData.latestSgPoint.x}
+                cy={chartData.latestSgPoint.y}
+                r="9"
+                fill="rgba(56, 189, 248, 0.22)"
+                className="animate-pulse"
+              />
+              <circle
+                cx={chartData.latestSgPoint.x}
+                cy={chartData.latestSgPoint.y}
+                r="4.5"
+                fill="#7dd3fc"
+                stroke="#090d16"
+                strokeWidth="1.8"
+              />
+            </g>
           )}
 
           {/* Mouse hover crosshair */}
@@ -379,7 +440,8 @@ export function FermentationChart({
                 y1={pad.top}
                 y2={pad.top + plotH}
                 stroke="rgba(255,255,255,0.4)"
-                strokeWidth="1.5"
+                strokeWidth="1.4"
+                strokeDasharray="3 3"
               />
               {activeReading.sg != null && (
                 <circle
@@ -394,7 +456,9 @@ export function FermentationChart({
               {showTemp && activeReading.temp != null && (
                 <circle
                   cx={activeX}
-                  cy={chartData.yTempFor(convertTempValue(activeReading.temp, tempUnit))}
+                  cy={chartData.yTempFor(
+                    convertTempValue(activeReading.temp, tempUnit)
+                  )}
                   r="5"
                   fill="#fb923c"
                   stroke="#090d16"
@@ -405,21 +469,24 @@ export function FermentationChart({
           )}
         </svg>
 
-        {/* Hover readout strip */}
+        {/* Floating Glassmorphic Hover Tooltip (no layout shift) */}
         {activeReading && (
-          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3 px-3 py-1.5 rounded-lg bg-slate-950/92 border border-white/15 text-xs font-mono text-slate-200">
-            <span className="text-slate-300">
-              {new Date(activeReading.time).toLocaleString(undefined, {
-                month: 'short',
-                day: 'numeric',
-                hour: 'numeric',
-                minute: '2-digit',
-              })}
-            </span>
-            <div className="flex flex-wrap items-center gap-3.5">
+          <div
+            className="pointer-events-none absolute top-1 z-20 -translate-x-1/2 rounded-lg border border-white/18 bg-slate-950/92 px-2.5 py-1.5 text-[11px] font-mono text-slate-200 shadow-xl backdrop-blur-md whitespace-nowrap"
+            style={{ left: `${activeXPercent}%` }}
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="text-slate-400">
+                {new Date(activeReading.time).toLocaleString(undefined, {
+                  month: 'short',
+                  day: 'numeric',
+                  hour: 'numeric',
+                  minute: '2-digit',
+                })}
+              </span>
               {activeReading.sg != null && (
                 <span className="text-sky-300 font-bold">
-                  SG {activeReading.sg.toFixed(3)}
+                  {activeReading.sg.toFixed(3)}
                 </span>
               )}
               {activeReading.temp != null && (
@@ -429,7 +496,7 @@ export function FermentationChart({
               )}
               {activeAtten != null && (
                 <span className="text-emerald-300 font-bold">
-                  {activeAtten.toFixed(0)}% Atten.
+                  {activeAtten.toFixed(0)}%
                 </span>
               )}
             </div>
