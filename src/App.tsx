@@ -7,7 +7,7 @@ import {
   Settings,
   SlidersHorizontal,
 } from 'lucide-react';
-import taproomBackdrop from './assets/images/taproom_backdrop_1795141095071.jpg';
+import taproomBackdrop from './assets/images/brewhouse_backdrop.jpg';
 import { BreweryLogo } from './components/BreweryLogo';
 import { TapCard } from './components/TapCard';
 import { OnDeckCard } from './components/OnDeckCard';
@@ -415,7 +415,7 @@ export default function App() {
         aria-hidden="true"
       />
       <div
-        className="fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-[#090d16]/88 via-[#090d16]/80 to-[#090d16]/96"
+        className="fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-[#090d16]/70 via-[#090d16]/60 to-[#090d16]/85"
         aria-hidden="true"
       />
       <div
