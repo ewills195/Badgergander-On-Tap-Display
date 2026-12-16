@@ -790,6 +790,14 @@ export default function App() {
         onImportComplete={handleImportComplete}
         onClose={() => setSettingsOpen(false)}
       />
+
+      {/* Subtle bottom-right build version watermark */}
+      <div
+        aria-label={`App version ${__APP_VERSION__} build ${__GIT_SHA__}`}
+        className="pointer-events-none select-none fixed bottom-1.5 right-2.5 z-20 text-[10px] font-mono text-slate-400/45 tracking-wide"
+      >
+        v{__APP_VERSION__} · {__GIT_SHA__}
+      </div>
     </div>
   );
 }

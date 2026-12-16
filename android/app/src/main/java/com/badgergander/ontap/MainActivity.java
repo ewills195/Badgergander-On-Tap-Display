@@ -8,6 +8,7 @@ import android.text.TextUtils;
 import android.view.WindowManager;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -30,6 +31,7 @@ public class MainActivity extends BridgeActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         enterImmersiveMode();
+        configureFreshWebViewCache();
         installOfflineRetryClient();
     }
 
@@ -56,6 +58,23 @@ public class MainActivity extends BridgeActivity {
             controller.setSystemBarsBehavior(
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             );
+        }
+    }
+
+    private void configureFreshWebViewCache() {
+        if (this.bridge == null) {
+            return;
+        }
+        WebView webView = this.bridge.getWebView();
+        if (webView == null) {
+            return;
+        }
+        // Clear HTTP disk/memory cache on launch (preserves localStorage credentials/settings)
+        // so GitHub Pages updates appear immediately on Fire TV relaunch.
+        webView.clearCache(true);
+        WebSettings settings = webView.getSettings();
+        if (settings != null) {
+            settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         }
     }
 
