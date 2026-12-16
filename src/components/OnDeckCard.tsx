@@ -12,10 +12,15 @@ import type { BrewfatherBatch } from '../types/brewfather';
 
 interface OnDeckCardProps {
   batch: BrewfatherBatch;
+  compact?: boolean;
   onSelectBatch: (batch: BrewfatherBatch) => void;
 }
 
-export function OnDeckCard({ batch, onSelectBatch }: OnDeckCardProps) {
+export function OnDeckCard({
+  batch,
+  compact = false,
+  onSelectBatch,
+}: OnDeckCardProps) {
   const name = getBatchName(batch);
   const style = getStyleName(batch);
   const abv = getAbv(batch);
@@ -28,7 +33,9 @@ export function OnDeckCard({ batch, onSelectBatch }: OnDeckCardProps) {
     <button
       type="button"
       onClick={() => onSelectBatch(batch)}
-      className="tap-card group relative flex w-full overflow-hidden text-left items-center justify-between gap-2.5 xl:gap-4 rounded-xl border border-amber-400/20 bg-slate-900/72 px-3 py-2 xl:px-4 xl:py-3 backdrop-blur-md shadow-[0_8px_24px_-12px_rgba(0,0,0,0.7)] hover:border-amber-400/45 hover:bg-slate-900/82 transition-all duration-200 cursor-pointer"
+      className={`tap-card group relative flex w-full overflow-hidden text-left items-center justify-between gap-3 rounded-xl border border-amber-400/20 bg-slate-900/76 ${
+        compact ? 'px-3 py-2' : 'px-4 py-2.5'
+      } backdrop-blur-md shadow-[0_8px_22px_-12px_rgba(0,0,0,0.7)] hover:border-amber-400/45 hover:bg-slate-900/85 transition-all duration-200 cursor-pointer`}
     >
       {/* Top specular highlight */}
       <span
@@ -45,17 +52,21 @@ export function OnDeckCard({ batch, onSelectBatch }: OnDeckCardProps) {
       />
 
       {/* High-Level Identity */}
-      <div className="relative z-10 flex items-center gap-2.5 xl:gap-3 min-w-0">
+      <div className="relative z-10 flex items-center gap-2.5 min-w-0">
         <BeerGlassIcon
           srm={srm}
           style={style}
-          className="w-6 h-8 xl:w-7 xl:h-10 shrink-0 opacity-95 drop-shadow-[0_3px_8px_rgba(0,0,0,0.45)]"
+          className="w-6 h-9 shrink-0 opacity-95 drop-shadow-[0_3px_8px_rgba(0,0,0,0.45)]"
         />
         <div className="min-w-0">
-          <h3 className="text-sm xl:text-lg font-extrabold text-white tracking-tight leading-tight truncate group-hover:text-amber-100 transition-colors">
+          <h3
+            className={`${
+              compact ? 'text-[15px]' : 'text-base'
+            } font-extrabold text-white tracking-tight leading-tight truncate group-hover:text-amber-100 transition-colors`}
+          >
             {name}
           </h3>
-          <p className="mt-0.5 text-[11px] xl:text-sm text-slate-400 truncate">
+          <p className="mt-0.5 text-xs text-slate-400 truncate">
             <span className="text-amber-300 font-semibold">{style}</span>
             {batch.batchNo != null && (
               <>
@@ -71,38 +82,40 @@ export function OnDeckCard({ batch, onSelectBatch }: OnDeckCardProps) {
               ·
             </span>
             <span className="text-slate-300">
-              Conditioning{daysIn != null ? ` (Day ${daysIn})` : ''}
+              {daysIn != null ? `Day ${daysIn}` : 'Conditioning'}
             </span>
           </p>
         </div>
       </div>
 
-      {/* High-Level Stats Only */}
+      {/* High-Level Stats */}
       <div className="relative z-10 flex items-center divide-x divide-white/10 shrink-0 text-center">
-        <div className="pr-2 xl:pr-3">
-          <div className="text-[9px] xl:text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="pr-2.5">
+          <div className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
             ABV
           </div>
-          <div className="text-sm xl:text-lg font-extrabold text-white font-mono leading-tight">
+          <div className="text-sm font-extrabold text-white font-mono leading-tight">
             {abv != null ? `${abv.toFixed(1)}%` : '—'}
           </div>
         </div>
-        <div className="px-2 xl:px-3">
-          <div className="text-[9px] xl:text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="px-2.5">
+          <div className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
             IBU
           </div>
-          <div className="text-sm xl:text-lg font-extrabold text-white font-mono leading-tight">
+          <div className="text-sm font-extrabold text-white font-mono leading-tight">
             {ibu != null ? Math.round(ibu) : '—'}
           </div>
         </div>
-        <div className="pl-2 xl:pl-3">
-          <div className="text-[9px] xl:text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            SRM
+        {!compact && (
+          <div className="pl-2.5">
+            <div className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+              SRM
+            </div>
+            <div className="text-sm font-extrabold text-white font-mono leading-tight">
+              {srm != null ? srm.toFixed(1) : '—'}
+            </div>
           </div>
-          <div className="text-sm xl:text-lg font-extrabold text-white font-mono leading-tight">
-            {srm != null ? srm.toFixed(1) : '—'}
-          </div>
-        </div>
+        )}
       </div>
     </button>
   );
