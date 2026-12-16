@@ -27,7 +27,6 @@ interface BatchDetailModalProps {
   readings: BrewfatherReading[];
   loadingReadings?: boolean;
   tempUnit: TempUnit;
-  contained?: boolean;
   onClose: () => void;
 }
 
@@ -36,7 +35,6 @@ export function BatchDetailModal({
   readings,
   loadingReadings = false,
   tempUnit,
-  contained = false,
   onClose,
 }: BatchDetailModalProps) {
   const modalRef = useRef<HTMLDivElement | null>(null);
@@ -67,9 +65,7 @@ export function BatchDetailModal({
 
   return (
     <div
-      className={`${
-        contained ? 'absolute' : 'fixed'
-      } inset-0 z-50 flex items-center justify-center bg-slate-950/82 backdrop-blur-sm p-6`}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/82 backdrop-blur-sm p-6"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -77,9 +73,7 @@ export function BatchDetailModal({
     >
       <div
         ref={modalRef}
-        className={`animate-modal-in w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/15 bg-slate-900/98 p-6 shadow-2xl ${
-          contained ? 'max-h-[90%]' : 'max-h-[88vh]'
-        }`}
+        className="animate-modal-in w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl border border-white/15 bg-slate-900/98 p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
