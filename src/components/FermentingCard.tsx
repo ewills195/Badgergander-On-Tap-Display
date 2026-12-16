@@ -20,7 +20,6 @@ interface FermentingCardProps {
   readings: BrewfatherReading[];
   tempUnit: TempUnit;
   compact?: boolean;
-  chartHeight?: number;
   onSelectBatch: (batch: BrewfatherBatch) => void;
 }
 
@@ -29,7 +28,6 @@ export function FermentingCard({
   readings,
   tempUnit,
   compact = false,
-  chartHeight,
   onSelectBatch,
 }: FermentingCardProps) {
   const name = getBatchName(batch);
@@ -54,11 +52,7 @@ export function FermentingCard({
   const daysIn = daysElapsedSince(batch.fermentationStartDate || batch.brewDate);
 
   return (
-    <article
-      className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/12 bg-slate-900/80 ${
-        compact ? 'px-4 py-2.5' : 'px-4.5 py-3.5'
-      } backdrop-blur-md shadow-[0_12px_32px_-14px_rgba(0,0,0,0.78)]`}
-    >
+    <article className="relative flex flex-col justify-between overflow-hidden rounded-xl xl:rounded-2xl border border-white/12 bg-slate-900/78 px-3.5 py-2.5 xl:px-4 xl:py-3.5 backdrop-blur-md shadow-[0_12px_32px_-14px_rgba(0,0,0,0.78)]">
       {/* Top-edge specular highlight */}
       <span
         aria-hidden="true"
@@ -81,19 +75,15 @@ export function FermentingCard({
         className="relative z-10 group block w-full text-left cursor-pointer rounded-lg -mx-1 px-1 py-0.5 hover:bg-white/[0.03] transition-colors"
       >
         <div className="flex items-baseline justify-between gap-2 mb-1.5">
-          <div className="flex items-baseline gap-2.5 min-w-0 truncate">
-            <h3
-              className={`${
-                compact ? 'text-lg' : 'text-xl'
-              } font-extrabold text-white tracking-tight leading-tight truncate group-hover:text-sky-200 transition-colors`}
-            >
+          <div className="flex items-baseline gap-2 min-w-0 truncate">
+            <h3 className="text-base xl:text-xl font-extrabold text-white tracking-tight leading-tight truncate group-hover:text-sky-200 transition-colors">
               {name}
             </h3>
-            <span className="text-[13px] text-slate-300 truncate shrink">
+            <span className="text-xs xl:text-sm text-slate-300 truncate shrink">
               <span className="text-sky-400 font-semibold">{style}</span>
               {batch.batchNo != null && (
                 <>
-                  <span aria-hidden="true" className="mx-1.5 text-slate-600">
+                  <span aria-hidden="true" className="mx-1 text-slate-600">
                     ·
                   </span>
                   <span className="font-mono text-slate-300">
@@ -103,7 +93,7 @@ export function FermentingCard({
               )}
               {daysIn != null && (
                 <>
-                  <span aria-hidden="true" className="mx-1.5 text-slate-600">
+                  <span aria-hidden="true" className="mx-1 text-slate-600">
                     ·
                   </span>
                   <span className="font-mono text-slate-200 font-semibold">
@@ -115,7 +105,7 @@ export function FermentingCard({
           </div>
 
           {isLive && (
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/25 text-[11px] font-mono font-semibold text-emerald-300 whitespace-nowrap shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/25 text-[10px] xl:text-xs font-mono font-semibold text-emerald-300 whitespace-nowrap shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               Live
             </span>
@@ -125,43 +115,31 @@ export function FermentingCard({
         {/* Condensed 4-Column Instrument Strip */}
         <div className="grid grid-cols-4 divide-x divide-white/10 border-t border-white/10 pt-1.5 pb-1 text-center">
           <div className="px-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="text-[9px] xl:text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               SG
             </div>
-            <div
-              className={`${
-                compact ? 'text-lg' : 'text-xl'
-              } font-extrabold text-white font-mono leading-tight`}
-            >
+            <div className="text-base xl:text-xl font-extrabold text-white font-mono leading-tight">
               {latestSg != null ? latestSg.toFixed(3) : '—'}
             </div>
           </div>
 
           <div className="px-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="text-[9px] xl:text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               Temp
             </div>
-            <div
-              className={`${
-                compact ? 'text-lg' : 'text-xl'
-              } font-extrabold text-amber-400 font-mono leading-tight`}
-            >
+            <div className="text-base xl:text-xl font-extrabold text-amber-400 font-mono leading-tight">
               {formatTemp(latestTemp, tempUnit)}
             </div>
           </div>
 
           <div className="px-1">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="text-[9px] xl:text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               Progress
             </div>
-            <div
-              className={`${
-                compact ? 'text-lg' : 'text-xl'
-              } font-extrabold text-sky-400 font-mono leading-tight`}
-            >
+            <div className="text-base xl:text-xl font-extrabold text-sky-400 font-mono leading-tight">
               {progressPct != null ? `${progressPct.toFixed(0)}%` : '—'}
               {liveAbv != null && (
-                <span className="ml-1 text-xs font-semibold text-slate-400">
+                <span className="ml-1 text-[10px] xl:text-xs font-semibold text-slate-400">
                   ({liveAbv.toFixed(1)}%)
                 </span>
               )}
@@ -169,14 +147,10 @@ export function FermentingCard({
           </div>
 
           <div className="px-1 flex flex-col justify-center">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="text-[9px] xl:text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               OG → FG
             </div>
-            <div
-              className={`${
-                compact ? 'text-sm' : 'text-base'
-              } font-bold text-slate-200 font-mono leading-tight whitespace-nowrap`}
-            >
+            <div className="text-xs xl:text-base font-bold text-slate-200 font-mono leading-tight whitespace-nowrap">
               {og != null ? og.toFixed(3) : '—'}
               <span className="mx-0.5 text-slate-500">→</span>
               {estFg != null ? estFg.toFixed(3) : '—'}
@@ -206,7 +180,6 @@ export function FermentingCard({
           estFg={estFg}
           tempUnit={tempUnit}
           compact={compact}
-          chartHeight={chartHeight}
         />
       </div>
     </article>

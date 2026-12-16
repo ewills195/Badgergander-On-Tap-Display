@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import type { BrewfatherReading, TempUnit } from '../types/brewfather';
 import {
   calcTargetAttenuationProgress,
@@ -12,7 +12,6 @@ interface FermentationChartProps {
   estFg: number | null;
   tempUnit: TempUnit;
   compact?: boolean;
-  chartHeight?: number;
 }
 
 type RangeKey = 'all' | '7d' | '48h';
@@ -57,32 +56,13 @@ export function FermentationChart({
   estFg,
   tempUnit,
   compact = false,
-  chartHeight,
 }: FermentationChartProps) {
   const uid = useId();
   const gradientId = `sgAreaGrad-${uid}`;
   const [range, setRange] = useState<RangeKey>('all');
   const [showTemp, setShowTemp] = useState(true);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
-  const [measuredWidth, setMeasuredWidth] = useState(820);
-  const chartBoxRef = useRef<HTMLDivElement | null>(null);
   const isPointerScrubbing = useRef(false);
-
-  // Track container width so the SVG fills 100% width while keeping an exact, bounded height
-  useEffect(() => {
-    const el = chartBoxRef.current;
-    if (!el) return;
-
-    const update = () => {
-      const next = Math.max(360, Math.round(el.clientWidth));
-      setMeasuredWidth((prev) => (Math.abs(prev - next) >= 4 ? next : prev));
-    };
-
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   const filtered = useMemo(() => {
     if (readings.length === 0) return [];
@@ -94,9 +74,9 @@ export function FermentationChart({
     return subset.length >= 2 ? subset : readings;
   }, [readings, range]);
 
-  const width = measuredWidth;
-  const height = chartHeight ?? (compact ? 165 : 220);
-  const pad = { top: 12, right: 44, bottom: 24, left: 54 };
+  const width = 680;
+  const height = compact ? 165 : 185;
+  const pad = { top: 12, right: 46, bottom: 24, left: 56 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -204,10 +184,7 @@ export function FermentationChart({
 
   if (!chartData || filtered.length < 2) {
     return (
-      <div
-        className="flex items-center justify-center border-t border-white/10 text-sm text-slate-400 font-mono"
-        style={{ height: `${Math.max(100, Math.round(height * 0.65))}px` }}
-      >
+      <div className="flex items-center justify-center h-36 border-t border-white/10 text-sm text-slate-400 font-mono">
         Waiting for Brewfather hydrometer readings…
       </div>
     );
@@ -264,7 +241,7 @@ export function FermentationChart({
   return (
     <div className="flex flex-col gap-1 pt-1.5 border-t border-white/10">
       {/* Compact Legend & Range Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] xl:text-xs">
         <div className="flex flex-wrap items-center gap-3 text-slate-300">
           <span className="inline-flex items-center gap-1.5 font-semibold text-sky-400">
             <span className="w-3 h-1 rounded-full bg-sky-400 inline-block" />
@@ -314,16 +291,10 @@ export function FermentationChart({
       </div>
 
       {/* SVG Curve + Floating Glass Tooltip */}
-      <div
-        ref={chartBoxRef}
-        className="relative w-full"
-        style={{ height: `${height}px` }}
-      >
+      <div className="relative w-full">
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          width="100%"
-          height={height}
-          className="block w-full h-full overflow-visible select-none cursor-crosshair"
+          className="w-full h-auto overflow-visible select-none cursor-crosshair"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -356,7 +327,7 @@ export function FermentationChart({
                 x={pad.left - 8}
                 y={tick.y + 4.5}
                 textAnchor="end"
-                className="fill-sky-300 text-[12px] font-mono font-semibold"
+                className="fill-sky-300 text-[13px] font-mono font-semibold"
               >
                 {tick.val.toFixed(3)}
               </text>
@@ -371,7 +342,7 @@ export function FermentationChart({
                 x={width - pad.right + 8}
                 y={tick.y + 4.5}
                 textAnchor="start"
-                className="fill-amber-300 text-[12px] font-mono font-semibold"
+                className="fill-amber-300 text-[13px] font-mono font-semibold"
               >
                 {tick.val.toFixed(0)}°
               </text>
@@ -390,7 +361,7 @@ export function FermentationChart({
                   ? 'end'
                   : 'middle'
               }
-              className="fill-slate-400 text-[11px] font-mono font-medium"
+              className="fill-slate-400 text-[12px] font-mono font-medium"
             >
               {tick.label}
             </text>
@@ -420,7 +391,7 @@ export function FermentationChart({
               d={chartData.sgPath}
               fill="none"
               stroke="#38bdf8"
-              strokeWidth="2.8"
+              strokeWidth="3"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -432,7 +403,7 @@ export function FermentationChart({
               d={chartData.tempPath}
               fill="none"
               stroke="#fb923c"
-              strokeWidth="2.1"
+              strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeOpacity="0.88"
@@ -445,14 +416,14 @@ export function FermentationChart({
               <circle
                 cx={chartData.latestSgPoint.x}
                 cy={chartData.latestSgPoint.y}
-                r="8.5"
+                r="9"
                 fill="rgba(56, 189, 248, 0.22)"
                 className="animate-pulse"
               />
               <circle
                 cx={chartData.latestSgPoint.x}
                 cy={chartData.latestSgPoint.y}
-                r="4.2"
+                r="4.5"
                 fill="#7dd3fc"
                 stroke="#090d16"
                 strokeWidth="1.8"

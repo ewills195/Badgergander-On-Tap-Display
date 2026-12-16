@@ -140,7 +140,6 @@ export interface TaproomSettings {
   refreshMinutes: number;
   batchSortOrder: BatchSortOrder;
   maxOnTap: number;
-  fitToScreen: boolean;
 }
 
 export interface TaproomData {

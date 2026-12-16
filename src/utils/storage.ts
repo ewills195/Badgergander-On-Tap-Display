@@ -13,7 +13,6 @@ export const DEFAULT_SETTINGS: TaproomSettings = {
   refreshMinutes: 15,
   batchSortOrder: 'asc',
   maxOnTap: 0,
-  fitToScreen: true,
 };
 
 export interface StoredCredentials {
@@ -58,10 +57,6 @@ export function getSettings(): TaproomSettings {
         typeof parsed.maxOnTap === 'number' && parsed.maxOnTap >= 0
           ? parsed.maxOnTap
           : DEFAULT_SETTINGS.maxOnTap,
-      fitToScreen:
-        typeof parsed.fitToScreen === 'boolean'
-          ? parsed.fitToScreen
-          : DEFAULT_SETTINGS.fitToScreen,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -113,10 +108,6 @@ export function importConfigJson(jsonText: string): {
       typeof s.maxOnTap === 'number' && s.maxOnTap >= 0
         ? s.maxOnTap
         : DEFAULT_SETTINGS.maxOnTap,
-    fitToScreen:
-      typeof s.fitToScreen === 'boolean'
-        ? s.fitToScreen
-        : DEFAULT_SETTINGS.fitToScreen,
   };
   saveSettings(nextSettings);
 
