@@ -23,6 +23,7 @@ interface SettingsModalProps {
   initialUserId: string;
   initialApiKey: string;
   initialSettings: TaproomSettings;
+  contained?: boolean;
   onSave: (userId: string, apiKey: string, settings: TaproomSettings) => void;
   onImportComplete: () => void;
   onClose: () => void;
@@ -35,6 +36,7 @@ export function SettingsModal({
   initialUserId,
   initialApiKey,
   initialSettings,
+  contained = false,
   onSave,
   onImportComplete,
   onClose,
@@ -139,7 +141,9 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/82 backdrop-blur-sm p-6"
+      className={`${
+        contained ? 'absolute' : 'fixed'
+      } inset-0 z-50 flex items-center justify-center bg-slate-950/82 backdrop-blur-sm p-6`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -147,7 +151,9 @@ export function SettingsModal({
     >
       <div
         ref={modalRef}
-        className="animate-modal-in w-full max-w-xl rounded-2xl border border-white/15 bg-slate-900/98 p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+        className={`animate-modal-in w-full max-w-xl rounded-2xl border border-white/15 bg-slate-900/98 p-6 shadow-2xl overflow-y-auto ${
+          contained ? 'max-h-[92%]' : 'max-h-[90vh]'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -425,6 +431,47 @@ export function SettingsModal({
                   in Brewfather appear under On Tap. Beers marked{' '}
                   <span className="text-slate-200">Conditioning</span> appear
                   under On Deck.
+                </p>
+              </div>
+
+              <div className="pt-2 border-t border-white/10">
+                <label className="block text-sm font-semibold text-slate-200 mb-1.5">
+                  Screen Layout Mode
+                </label>
+                <div className="grid grid-cols-2 gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-white/10">
+                  {[
+                    {
+                      value: true,
+                      label: 'Fit to Single Screen (1080p)',
+                    },
+                    {
+                      value: false,
+                      label: 'Scrollable Page',
+                    },
+                  ].map((opt) => (
+                    <button
+                      key={String(opt.value)}
+                      type="button"
+                      onClick={() =>
+                        setSettings((s) => ({
+                          ...s,
+                          fitToScreen: opt.value,
+                        }))
+                      }
+                      className={`py-2 px-2.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                        settings.fitToScreen === opt.value
+                          ? 'bg-slate-800 text-white'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-xs text-slate-400">
+                  Fit mode locks the display to a crisp 16:9 1080p frame on Fire
+                  TV &amp; monitors and automatically resizes columns so nothing
+                  flows off the bottom.
                 </p>
               </div>
             </>
