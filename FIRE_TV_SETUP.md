@@ -3,7 +3,8 @@
 This repository includes a **Capacitor Android / Fire TV** wrapper (`android/`) pre-configured for a 17.3" 16:9 landscape wall display:
 
 - **Fire TV Home Screen Support** (`LEANBACK_LAUNCHER` + `tv_banner`)
-- **Always-On Display** (`FLAG_KEEP_SCREEN_ON` prevents the screen from sleeping while open)
+- **Always-On Display** (`FLAG_KEEP_SCREEN_ON` + `android:keepScreenOn` prevents the screen from sleeping while open)
+- **Auto-Launch on Boot** (`BOOT_COMPLETED` receiver reopens the taplist after Fire Stick reboots or power blinks)
 - **True Immersive Full-Screen** (hides system/status bars automatically)
 - **Landscape Locked** (`sensorLandscape`)
 - **D-Pad Focus Highlighting** for Fire TV remote navigation
@@ -60,6 +61,59 @@ You'll now see **Badgergander On Tap** in your Fire TV **Your Apps & Channels** 
 
 ---
 
+## Keeping Fire TV Awake 24/7 (Including Smart-Plug Display Setups)
+
+If the Fire Stick stays powered on permanently while the display is switched on/off via a smart outlet, Fire OS has built-in inactivity timers that will still kick the app back to the Home screen and put the stick to sleep unless disabled on the device.
+
+### 1. On-Device Fire TV Settings (with the remote)
+1. **Disable "Still Watching?"** *(prevents the 4-hour prompt that returns to Home)*:
+   - **Settings → Preferences → Data Usage Monitoring → Still Watching → OFF**
+2. **Disable Screensaver & Ambient Experience**:
+   - **Settings → Display & Sounds → Screensaver → Start Time → Never**
+   - If present, turn **Settings → Display & Sounds → Ambient Experience** → **OFF**
+3. **Disable HDMI-CEC Device Control** *(prevents display power events from sleeping the Fire Stick)*:
+   - **Settings → Display & Sounds → HDMI-CEC Device Control → OFF**
+
+### 2. One-Time ADB Configuration
+Connect via ADB over Wi-Fi and run these commands once (they persist across reboots, though major Fire OS updates can occasionally reset them):
+
+```bash
+adb connect <FIRE_STICK_IP>:5555
+
+# Disable Fire OS's hidden 20-minute sleep timer (0 = disabled)
+adb shell settings put secure sleep_timeout 0
+
+# Set screensaver timeout to ~24 days (how Fire OS encodes "Never" — do not use 0)
+adb shell settings put system screen_off_timeout 2147460000
+
+# Stay awake permanently while on AC/USB power (1=AC + 2=USB = 3)
+adb shell settings put global stay_on_while_plugged_in 3
+
+# Required on Fire OS 8 (Android 11+) so BootReceiver can auto-launch on reboot
+adb shell appops set com.badgergander.ontap SYSTEM_ALERT_WINDOW allow
+
+# Verify the settings took
+adb shell settings get secure sleep_timeout
+adb shell settings get system screen_off_timeout
+adb shell settings get global stay_on_while_plugged_in
+
+# Reboot once to apply PowerManager changes cleanly (and test boot auto-launch)
+adb reboot
+```
+
+### 3. Smart-Plug Display Handshake Tips
+If the monitor ever wakes up to "No Signal" or a black screen after the smart outlet cuts and restores AC power:
+- **Hardware fix:** Place an inline **1080p HDMI pass-through EDID emulator / keeper** (male-to-female pass-through, not a headless dummy plug) between the Fire Stick and the monitor so the stick always sees an active display.
+- **Smart-home automation (e.g., Home Assistant):** Send a wake + launch command right after switching the smart outlet on:
+  ```bash
+  adb shell input keyevent KEYCODE_WAKEUP
+  adb shell am start -n com.badgergander.ontap/.MainActivity
+  ```
+
+---
+
 ## Live Auto-Updates from GitHub Pages
 
-The APK is configured via `server.url` in `capacitor.config.ts` to load `https://ewills195.github.io/Badgergander-On-Tap-Display/` directly. After sideloading the APK once, future UI and code updates deployed to GitHub Pages will appear automatically on reload/relaunch without rebuilding or reinstalling the APK.
+The APK is configured via `server.url` in `capacitor.config.ts` to load `https://ewills195.github.io/Badgergander-On-Tap-Display/` directly. After sideloading the APK once, future web UI updates deployed to GitHub Pages will appear automatically on reload/relaunch without rebuilding or reinstalling the APK.
+
+> **Note:** Native Android wrapper updates (such as boot auto-launch or manifest/window flag changes) require downloading and re-sideloading the updated `badgergander-firetv.apk` once via `adb install -r badgergander-firetv.apk`.
