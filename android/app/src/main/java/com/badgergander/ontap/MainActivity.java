@@ -1,10 +1,13 @@
 package com.badgergander.ontap;
 
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.text.TextUtils;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -19,26 +22,33 @@ import com.getcapacitor.BridgeWebViewClient;
 public class MainActivity extends BridgeActivity {
 
     private static final long OFFLINE_RETRY_DELAY_MS = 10_000L;
+    private static final String WAKE_LOCK_TAG = "BadgerganderOnTap:KeepAwake";
     private final Handler retryHandler = new Handler(Looper.getMainLooper());
     private Runnable pendingRetry;
     private boolean mainFrameFailed = false;
+    private PowerManager.WakeLock screenWakeLock;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Keep the Fire TV / 17.3" wall display permanently awake while the taplist is open
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-
+        keepDisplayAwake();
         enterImmersiveMode();
         configureFreshWebViewCache();
         installOfflineRetryClient();
     }
 
     @Override
+    public void onStart() {
+        super.onStart();
+        acquireScreenWakeLock();
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        keepDisplayAwake();
+        acquireScreenWakeLock();
         enterImmersiveMode();
     }
 
@@ -46,14 +56,59 @@ public class MainActivity extends BridgeActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
+            keepDisplayAwake();
             enterImmersiveMode();
         }
     }
 
     @Override
+    public void onStop() {
+        releaseScreenWakeLock();
+        super.onStop();
+    }
+
+    @Override
     public void onDestroy() {
+        releaseScreenWakeLock();
         cancelPendingRetry();
         super.onDestroy();
+    }
+
+    private void keepDisplayAwake() {
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        View decorView = getWindow().getDecorView();
+        if (decorView != null) {
+            decorView.setKeepScreenOn(true);
+        }
+        if (this.bridge != null) {
+            WebView webView = this.bridge.getWebView();
+            if (webView != null) {
+                webView.setKeepScreenOn(true);
+            }
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void acquireScreenWakeLock() {
+        if (screenWakeLock == null) {
+            PowerManager powerManager = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (powerManager != null) {
+                screenWakeLock = powerManager.newWakeLock(
+                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ON_AFTER_RELEASE,
+                    WAKE_LOCK_TAG
+                );
+                screenWakeLock.setReferenceCounted(false);
+            }
+        }
+        if (screenWakeLock != null && !screenWakeLock.isHeld()) {
+            screenWakeLock.acquire();
+        }
+    }
+
+    private void releaseScreenWakeLock() {
+        if (screenWakeLock != null && screenWakeLock.isHeld()) {
+            screenWakeLock.release();
+        }
     }
 
     private void enterImmersiveMode() {

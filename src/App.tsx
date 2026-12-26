@@ -104,16 +104,19 @@ export default function App() {
     };
   }, []);
 
-  // Keep wall display awake via Screen Wake Lock API while in fullscreen
+  // Keep wall display awake via Screen Wake Lock API whenever the app is visible
+  // (Capacitor native immersive mode does not set document.fullscreenElement)
   useEffect(() => {
     let cancelled = false;
 
     const requestLock = async () => {
       if (
-        !isFullscreen ||
         !('wakeLock' in navigator) ||
         document.visibilityState !== 'visible'
       ) {
+        return;
+      }
+      if (wakeLockRef.current && !wakeLockRef.current.released) {
         return;
       }
       try {
@@ -135,24 +138,21 @@ export default function App() {
       wakeLockRef.current = null;
     };
 
-    if (isFullscreen) {
-      requestLock();
-      const onVisibilityChange = () => {
-        if (document.visibilityState === 'visible') {
-          requestLock();
-        }
-      };
-      document.addEventListener('visibilitychange', onVisibilityChange);
-      return () => {
-        cancelled = true;
-        document.removeEventListener('visibilitychange', onVisibilityChange);
+    requestLock();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        requestLock();
+      } else {
         releaseLock();
-      };
-    }
-
-    releaseLock();
-    return undefined;
-  }, [isFullscreen]);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      releaseLock();
+    };
+  }, []);
 
   const handleToggleFullscreen = () => {
     if (document.fullscreenElement) {

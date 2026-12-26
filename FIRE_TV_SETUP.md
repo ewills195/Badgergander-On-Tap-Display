@@ -71,6 +71,8 @@ If the Fire Stick stays powered on permanently while the display is switched on/
 2. **Disable Screensaver & Ambient Experience**:
    - **Settings → Display & Sounds → Screensaver → Start Time → Never**
    - If present, turn **Settings → Display & Sounds → Ambient Experience** → **OFF**
+   - On Fire TV Stick 4K Max / Fire OS 8, also check the nested timeout:
+     **Settings → Display & Sounds → Ambient Experience → Ambient Preferences → Advanced Settings → Ambient Experience Timeout → Never**
 3. **Disable HDMI-CEC Device Control** *(prevents display power events from sleeping the Fire Stick)*:
    - **Settings → Display & Sounds → HDMI-CEC Device Control → OFF**
 
@@ -80,14 +82,14 @@ Connect via ADB over Wi-Fi and run these commands once (they persist across rebo
 ```bash
 adb connect <FIRE_STICK_IP>:5555
 
-# Disable Fire OS's hidden 20-minute sleep timer (0 = disabled)
-adb shell settings put secure sleep_timeout 0
+# Disable Fire OS's hidden 20-minute sleep timer (-1 works reliably on Fire OS 8)
+adb shell settings put secure sleep_timeout -1
 
 # Set screensaver timeout to ~24 days (how Fire OS encodes "Never" — do not use 0)
 adb shell settings put system screen_off_timeout 2147460000
 
-# Stay awake permanently while on AC/USB power (1=AC + 2=USB = 3)
-adb shell settings put global stay_on_while_plugged_in 3
+# Stay awake permanently while powered on (sets PowerManagerService stay-on to all power sources)
+adb shell svc power stayon true
 
 # Required on Fire OS 8 (Android 11+) so BootReceiver can auto-launch on reboot
 adb shell appops set com.badgergander.ontap SYSTEM_ALERT_WINDOW allow
