@@ -17,6 +17,7 @@ export interface GristSegment {
   hex: string;
   textColor: '#181108' | '#ffffff';
   showInlineLabel: boolean;
+  showInlinePct: boolean;
 }
 
 export type ProcessCategory = 'hop' | 'misc' | 'yeast';
@@ -160,6 +161,7 @@ export function buildGristSegments(
     const textColor = getAutoContrastTextColor(hex);
     const showInlineLabel =
       pct >= 20 && displayName.length + pctLabel.length + 2 <= pct * 0.85;
+    const showInlinePct = !showInlineLabel && widthPct >= 9;
 
     return {
       key: `${f._id || f.name}-${idx}`,
@@ -170,6 +172,7 @@ export function buildGristSegments(
       hex,
       textColor,
       showInlineLabel,
+      showInlinePct,
     };
   });
 
