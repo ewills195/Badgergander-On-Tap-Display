@@ -435,10 +435,10 @@ export default function App() {
       >
       {/* Compact Full-Width Landscape Masthead — maximizes vertical space for the beer board */}
       <header className="relative z-10 border-b border-white/10 bg-slate-950/72 backdrop-blur-md">
-        <div className="w-full max-w-[2200px] mx-auto px-3 xl:px-6 py-1.5 xl:py-2 flex items-center justify-between gap-3">
+        <div className="w-full max-w-[2200px] mx-auto px-3 xl:px-6 py-1 xl:py-1.5 flex items-center justify-between gap-3">
           {/* Brand Lockup */}
           <div className="flex items-center gap-3 xl:gap-4 min-w-0">
-            <BreweryLogo className="w-14 h-14 sm:w-16 sm:h-16 xl:w-20 xl:h-20 shrink-0" />
+            <BreweryLogo className="w-11 h-11 sm:w-12 sm:h-12 xl:w-16 xl:h-16 shrink-0" />
             <div className="min-w-0">
               <h1 className="text-xl xl:text-3xl font-extrabold tracking-tight text-white leading-tight truncate">
                 {settings.breweryName}
@@ -503,7 +503,7 @@ export default function App() {
       </header>
 
       {/* Main Full-Bleed 16:9 Landscape Workspace */}
-      <main className="relative z-10 flex-1 w-full max-w-[2200px] mx-auto px-3 xl:px-6 py-2.5 xl:py-4 flex flex-col gap-3">
+      <main className="relative z-10 flex-1 w-full max-w-[2200px] mx-auto px-3 xl:px-6 py-2 xl:py-3 flex flex-col gap-2.5">
         {/* Sample Preview Notice */}
         {isSampleMode && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/25 bg-amber-950/35 px-4 py-2 text-xs xl:text-sm text-amber-100 backdrop-blur-sm">
@@ -606,10 +606,10 @@ export default function App() {
         {data && (
           <div className="grid grid-cols-1 md:grid-cols-12 landscape:grid-cols-12 gap-3.5 xl:gap-6 items-start flex-1">
             {/* LEFT SIDE: 1. On-Tap (Full Details) + 2. On-Deck (Conditioning, High-Level) */}
-            <div className="md:col-span-6 landscape:col-span-6 flex flex-col gap-3.5 xl:gap-5 min-w-0">
+            <div className="md:col-span-6 landscape:col-span-6 flex flex-col gap-2.5 xl:gap-4 min-w-0">
               {/* LEFT 1: ON TAP */}
               <section aria-labelledby="section-ontap">
-                <div className="flex items-center gap-2.5 mb-2.5">
+                <div className="flex items-center gap-2.5 mb-1.5 xl:mb-2">
                   <h2
                     id="section-ontap"
                     className="text-sm xl:text-lg font-extrabold text-white tracking-[0.08em] uppercase shrink-0"
@@ -631,12 +631,15 @@ export default function App() {
                     No Completed batches currently in Brewfather.
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-2.5 xl:gap-3.5">
+                  <div className="flex flex-col gap-2 xl:gap-3">
                     {onTapBatches.map((batch, idx) => (
                       <TapCard
                         key={batch._id}
                         batch={batch}
                         tapNumber={idx + 1}
+                        tempUnit={settings.tempUnit}
+                        normalizeGrainNames={settings.normalizeGrainNames}
+                        compact={onTapBatches.length >= 2}
                         onSelectBatch={setSelectedBatch}
                       />
                     ))}
@@ -647,7 +650,7 @@ export default function App() {
               {/* LEFT 2: ON DECK (Conditioning batches only — high-level detail) */}
               {onDeckBatches.length > 0 && (
                 <section aria-labelledby="section-ondeck">
-                  <div className="flex items-center gap-2.5 mb-2.5">
+                  <div className="flex items-center gap-2.5 mb-1.5 xl:mb-2">
                     <h2
                       id="section-ondeck"
                       className="text-sm xl:text-lg font-extrabold text-amber-200 tracking-[0.08em] uppercase shrink-0"
@@ -677,10 +680,10 @@ export default function App() {
             </div>
 
             {/* RIGHT SIDE: 1. Fermenting + 2. Next Up (Planned Batches) */}
-            <div className="md:col-span-6 landscape:col-span-6 flex flex-col gap-3.5 xl:gap-5 min-w-0">
+            <div className="md:col-span-6 landscape:col-span-6 flex flex-col gap-2.5 xl:gap-4 min-w-0">
               {/* RIGHT 1: FERMENTING */}
               <section aria-labelledby="section-fermenting">
-                <div className="flex items-center gap-2.5 mb-2.5">
+                <div className="flex items-center gap-2.5 mb-1.5 xl:mb-2">
                   <h2
                     id="section-fermenting"
                     className="text-sm xl:text-lg font-extrabold text-white tracking-[0.08em] uppercase shrink-0"
@@ -701,7 +704,7 @@ export default function App() {
                     Fermenters are empty — no batches currently fermenting.
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-3 xl:gap-4">
+                  <div className="flex flex-col gap-2.5 xl:gap-3.5">
                     {fermentingBatches.map((batch) => (
                       <FermentingCard
                         key={batch._id}
@@ -709,6 +712,7 @@ export default function App() {
                         readings={data.readingsByBatch[batch._id] || []}
                         tempUnit={settings.tempUnit}
                         compact={fermentingBatches.length > 1}
+                        tight={nextUpBatches.length > 0}
                         onSelectBatch={setSelectedBatch}
                       />
                     ))}
@@ -719,7 +723,7 @@ export default function App() {
               {/* RIGHT 2: NEXT UP (Active Brewing + Planned batches) */}
               {nextUpBatches.length > 0 && (
                 <section aria-labelledby="section-nextup">
-                  <div className="flex items-center gap-2.5 mb-2.5">
+                  <div className="flex items-center gap-2.5 mb-1.5 xl:mb-2">
                     <h2
                       id="section-nextup"
                       className="text-sm xl:text-lg font-extrabold text-white tracking-[0.08em] uppercase shrink-0"
@@ -745,7 +749,7 @@ export default function App() {
                   </div>
 
                   <div
-                    className={`grid gap-2.5 xl:gap-3.5 ${
+                    className={`grid gap-2 xl:gap-3 ${
                       nextUpBatches.length === 1
                         ? 'grid-cols-1'
                         : 'grid-cols-1 md:grid-cols-2 landscape:grid-cols-2'
@@ -755,6 +759,7 @@ export default function App() {
                       <PlanningCard
                         key={batch._id}
                         batch={batch}
+                        layout={nextUpBatches.length === 1 ? 'row' : 'grid'}
                         onSelectBatch={setSelectedBatch}
                       />
                     ))}
@@ -777,6 +782,7 @@ export default function App() {
         }
         loadingReadings={loadingModalReadings}
         tempUnit={settings.tempUnit}
+        normalizeGrainNames={settings.normalizeGrainNames}
         onClose={() => setSelectedBatch(null)}
       />
 
@@ -794,7 +800,7 @@ export default function App() {
       {/* Subtle bottom-right build version watermark */}
       <div
         aria-label={`App version ${__APP_VERSION__} build ${__GIT_SHA__}`}
-        className="pointer-events-none select-none fixed bottom-1.5 right-2.5 z-20 text-[10px] font-mono text-slate-400/45 tracking-wide"
+        className="pointer-events-none select-none fixed bottom-0.5 right-2 z-20 text-[9px] xl:text-[10px] font-mono text-slate-400/45 tracking-wide"
       >
         v{__APP_VERSION__} · {__GIT_SHA__}
       </div>

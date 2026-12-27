@@ -20,6 +20,7 @@ interface FermentingCardProps {
   readings: BrewfatherReading[];
   tempUnit: TempUnit;
   compact?: boolean;
+  tight?: boolean;
   onSelectBatch: (batch: BrewfatherBatch) => void;
 }
 
@@ -28,6 +29,7 @@ export function FermentingCard({
   readings,
   tempUnit,
   compact = false,
+  tight = false,
   onSelectBatch,
 }: FermentingCardProps) {
   const name = getBatchName(batch);
@@ -52,7 +54,7 @@ export function FermentingCard({
   const daysIn = daysElapsedSince(batch.fermentationStartDate || batch.brewDate);
 
   return (
-    <article className="relative flex flex-col justify-between overflow-hidden rounded-xl xl:rounded-2xl border border-white/12 bg-slate-900/78 px-3.5 py-2.5 xl:px-4 xl:py-3.5 backdrop-blur-md shadow-[0_12px_32px_-14px_rgba(0,0,0,0.78)]">
+    <article className="relative flex flex-col justify-between overflow-hidden rounded-xl xl:rounded-2xl border border-white/12 bg-slate-900/78 px-3.5 py-2 xl:px-4 xl:py-3 backdrop-blur-md shadow-[0_12px_32px_-14px_rgba(0,0,0,0.78)]">
       {/* Top-edge specular highlight */}
       <span
         aria-hidden="true"
@@ -74,7 +76,7 @@ export function FermentingCard({
         onClick={() => onSelectBatch(batch)}
         className="relative z-10 group block w-full text-left cursor-pointer rounded-lg -mx-1 px-1 py-0.5 hover:bg-white/[0.03] transition-colors"
       >
-        <div className="flex items-baseline justify-between gap-2 mb-1.5">
+        <div className="flex items-baseline justify-between gap-2 mb-1">
           <div className="flex items-baseline gap-2 min-w-0 truncate">
             <h3 className="text-base xl:text-xl font-extrabold text-white tracking-tight leading-tight truncate group-hover:text-sky-200 transition-colors">
               {name}
@@ -180,6 +182,7 @@ export function FermentingCard({
           estFg={estFg}
           tempUnit={tempUnit}
           compact={compact}
+          tight={tight}
         />
       </div>
     </article>

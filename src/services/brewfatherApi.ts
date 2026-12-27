@@ -228,6 +228,16 @@ export function getRecipeNotes(batch: BrewfatherBatch): string | null {
   return note || null;
 }
 
+export function getTeaserText(batch: BrewfatherBatch): string | null {
+  const text =
+    batch.recipe?.teaser?.trim() ||
+    batch.recipe?.teaserText?.trim() ||
+    batch.teaser?.trim() ||
+    batch.teaserText?.trim() ||
+    '';
+  return text || null;
+}
+
 export interface BatchNoteEntry {
   text: string;
   timestamp?: number;

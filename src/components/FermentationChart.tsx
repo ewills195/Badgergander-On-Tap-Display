@@ -12,6 +12,7 @@ interface FermentationChartProps {
   estFg: number | null;
   tempUnit: TempUnit;
   compact?: boolean;
+  tight?: boolean;
 }
 
 type RangeKey = 'all' | '7d' | '48h';
@@ -56,6 +57,7 @@ export function FermentationChart({
   estFg,
   tempUnit,
   compact = false,
+  tight = false,
 }: FermentationChartProps) {
   const uid = useId();
   const gradientId = `sgAreaGrad-${uid}`;
@@ -75,7 +77,7 @@ export function FermentationChart({
   }, [readings, range]);
 
   const width = 680;
-  const height = compact ? 165 : 185;
+  const height = compact ? 132 : tight ? 146 : 180;
   const pad = { top: 12, right: 46, bottom: 24, left: 56 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;

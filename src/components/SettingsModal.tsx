@@ -427,6 +427,47 @@ export function SettingsModal({
                   under On Deck.
                 </p>
               </div>
+
+              <div className="pt-3 border-t border-white/10">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-slate-200">
+                      Normalize Grain Names
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-400">
+                      Converts comma-inverted grain names like{' '}
+                      <span className="text-slate-200">&ldquo;Oats, Flaked&rdquo;</span>{' '}
+                      to{' '}
+                      <span className="text-slate-200">&ldquo;Flaked Oats&rdquo;</span>.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={settings.normalizeGrainNames}
+                    aria-label="Normalize Grain Names"
+                    onClick={() =>
+                      setSettings((s) => ({
+                        ...s,
+                        normalizeGrainNames: !s.normalizeGrainNames,
+                      }))
+                    }
+                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+                      settings.normalizeGrainNames
+                        ? 'bg-rose-600 border-rose-400/60'
+                        : 'bg-slate-950/90 border-white/15'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                        settings.normalizeGrainNames
+                          ? 'translate-x-6'
+                          : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
             </>
           )}
 

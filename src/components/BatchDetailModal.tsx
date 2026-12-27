@@ -14,6 +14,7 @@ import {
   getSrm,
   getStyleName,
   getTastingNotes,
+  getTeaserText,
 } from '../services/brewfatherApi';
 import type {
   BrewfatherBatch,
@@ -21,12 +22,14 @@ import type {
   TempUnit,
 } from '../types/brewfather';
 import { useDpadNavigation } from '../utils/useDpadNavigation';
+import { normalizeGrainName } from '../utils/brewSheet';
 
 interface BatchDetailModalProps {
   batch: BrewfatherBatch | null;
   readings: BrewfatherReading[];
   loadingReadings?: boolean;
   tempUnit: TempUnit;
+  normalizeGrainNames?: boolean;
   onClose: () => void;
 }
 
@@ -35,6 +38,7 @@ export function BatchDetailModal({
   readings,
   loadingReadings = false,
   tempUnit,
+  normalizeGrainNames = true,
   onClose,
 }: BatchDetailModalProps) {
   const modalRef = useRef<HTMLDivElement | null>(null);
@@ -176,16 +180,28 @@ export function BatchDetailModal({
           </div>
         )}
 
-        {/* Tasting, Recipe & Batch Notes */}
+        {/* Teaser, Tasting, Recipe & Batch Notes */}
         {(() => {
+          const teaserText = getTeaserText(batch);
           const tastingNotes = getTastingNotes(batch);
           const recipeNotes = getRecipeNotes(batch);
           const batchNoteEntries = getBatchNoteEntries(batch);
-          if (!tastingNotes && !recipeNotes && batchNoteEntries.length === 0) {
+          if (
+            !teaserText &&
+            !tastingNotes &&
+            !recipeNotes &&
+            batchNoteEntries.length === 0
+          ) {
             return null;
           }
           return (
             <div className="py-4 border-b border-white/12 space-y-3.5">
+              {teaserText && (
+                <p className="text-base text-slate-100 leading-relaxed whitespace-pre-line">
+                  {teaserText}
+                </p>
+              )}
+
               {tastingNotes && (
                 <div>
                   <div className="text-xs font-semibold uppercase tracking-wider text-rose-300">
@@ -256,7 +272,9 @@ export function BatchDetailModal({
                       key={`${f._id || f.name}-${idx}`}
                       className="flex justify-between gap-2"
                     >
-                      <span className="truncate">{f.name}</span>
+                      <span className="truncate">
+                        {normalizeGrainName(f.name, normalizeGrainNames)}
+                      </span>
                       {f.percentage != null && (
                         <span className="font-mono text-slate-200 shrink-0">
                           {f.percentage.toFixed(0)}%

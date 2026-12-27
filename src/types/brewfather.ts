@@ -77,6 +77,8 @@ export interface BrewfatherRecipe {
   yeasts?: BrewfatherYeast[];
   notes?: string;
   tasteNotes?: string;
+  teaser?: string;
+  teaserText?: string;
 }
 
 export interface BrewfatherNote {
@@ -113,6 +115,8 @@ export interface BrewfatherBatch {
   batchNotes?: string;
   tasteNotes?: string;
   tastingNotes?: string;
+  teaser?: string;
+  teaserText?: string;
   notes?: BrewfatherNote[];
   recipe?: BrewfatherRecipe;
   readings?: BrewfatherReading[];
@@ -140,6 +144,7 @@ export interface TaproomSettings {
   refreshMinutes: number;
   batchSortOrder: BatchSortOrder;
   maxOnTap: number;
+  normalizeGrainNames: boolean;
 }
 
 export interface TaproomData {
