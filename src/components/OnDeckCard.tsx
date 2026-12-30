@@ -45,14 +45,14 @@ export function OnDeckCard({ batch, onSelectBatch }: OnDeckCardProps) {
       />
 
       {/* High-Level Identity */}
-      <div className="relative z-10 flex items-center gap-2.5 xl:gap-3 min-w-0">
+      <div className="relative z-10 flex items-center gap-2.5 xl:gap-3 min-w-0 flex-1">
         <BeerGlassIcon
           srm={srm}
           style={style}
           className="w-6 h-8 xl:w-7 xl:h-10 shrink-0 opacity-95 drop-shadow-[0_3px_8px_rgba(0,0,0,0.45)]"
         />
-        <div className="min-w-0">
-          <h3 className="text-sm xl:text-lg font-extrabold text-white tracking-tight leading-tight truncate group-hover:text-amber-100 transition-colors">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-sm xl:text-lg font-extrabold text-white tracking-tight leading-tight break-words group-hover:text-amber-100 transition-colors">
             {name}
           </h3>
           <p className="mt-0.5 text-[11px] xl:text-sm text-slate-400 truncate">

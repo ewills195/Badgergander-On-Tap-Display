@@ -7,6 +7,20 @@ const KEYS = {
   CACHED_DATA: 'bf_taproom_cached_data_v1',
 } as const;
 
+export const MIN_DISPLAY_ZOOM = 50;
+export const MAX_DISPLAY_ZOOM = 150;
+export const DISPLAY_ZOOM_STEP = 5;
+
+export function normalizeDisplayZoom(value: unknown): number {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Math.min(
+      MAX_DISPLAY_ZOOM,
+      Math.max(MIN_DISPLAY_ZOOM, Math.round(value))
+    );
+  }
+  return 100;
+}
+
 export const DEFAULT_SETTINGS: TaproomSettings = {
   breweryName: 'Badgergander Homebrewery',
   tempUnit: 'F',
@@ -14,6 +28,7 @@ export const DEFAULT_SETTINGS: TaproomSettings = {
   batchSortOrder: 'asc',
   maxOnTap: 0,
   normalizeGrainNames: true,
+  displayZoom: 100,
 };
 
 export interface StoredCredentials {
@@ -62,6 +77,7 @@ export function getSettings(): TaproomSettings {
         typeof parsed.normalizeGrainNames === 'boolean'
           ? parsed.normalizeGrainNames
           : DEFAULT_SETTINGS.normalizeGrainNames,
+      displayZoom: normalizeDisplayZoom(parsed.displayZoom),
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -117,6 +133,7 @@ export function importConfigJson(jsonText: string): {
       typeof s.normalizeGrainNames === 'boolean'
         ? s.normalizeGrainNames
         : DEFAULT_SETTINGS.normalizeGrainNames,
+    displayZoom: normalizeDisplayZoom(s.displayZoom),
   };
   saveSettings(nextSettings);
 

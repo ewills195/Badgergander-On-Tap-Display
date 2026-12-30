@@ -82,10 +82,10 @@ export function BatchDetailModal({
       >
         {/* Modal Header */}
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/12">
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center gap-4 min-w-0 flex-1">
             <BeerGlassIcon srm={srm} style={style} className="w-10 h-14 shrink-0" />
-            <div className="min-w-0">
-              <h2 className="text-2xl font-extrabold text-white tracking-tight leading-tight">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-2xl font-extrabold text-white tracking-tight leading-tight break-words">
                 {name}
               </h2>
               <p className="text-sm text-slate-400 mt-1">

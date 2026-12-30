@@ -66,14 +66,14 @@ export function PlanningCard({
           }}
         />
 
-        <div className="relative z-10 flex items-center gap-2 xl:gap-3 min-w-0">
+        <div className="relative z-10 flex items-center gap-2 xl:gap-3 min-w-0 flex-1">
           <BeerGlassIcon
             srm={srm}
             style={style}
             className="w-5 h-7 xl:w-6 xl:h-8 shrink-0 opacity-95 drop-shadow-[0_3px_6px_rgba(0,0,0,0.4)]"
           />
-          <div className="min-w-0">
-            <h3 className="text-sm xl:text-lg font-extrabold text-white tracking-tight leading-tight truncate group-hover:text-violet-200 transition-colors">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm xl:text-lg font-extrabold text-white tracking-tight leading-tight break-words group-hover:text-violet-200 transition-colors">
               {name}
             </h3>
             <p className="mt-0.5 text-[11px] xl:text-sm text-slate-400 truncate">
@@ -169,15 +169,15 @@ export function PlanningCard({
       />
 
       {/* Row 1: Beer identity + right-aligned Brew Date */}
-      <div className="relative z-10 flex items-center justify-between gap-2 min-w-0">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
+      <div className="relative z-10 flex items-start justify-between gap-2 min-w-0">
+        <div className="flex items-start gap-2 min-w-0 flex-1">
           <BeerGlassIcon
             srm={srm}
             style={style}
-            className="w-4 h-6 xl:w-5 xl:h-7 shrink-0 opacity-95 drop-shadow-[0_3px_6px_rgba(0,0,0,0.4)]"
+            className="w-4 h-6 xl:w-5 xl:h-7 mt-0.5 shrink-0 opacity-95 drop-shadow-[0_3px_6px_rgba(0,0,0,0.4)]"
           />
-          <div className="min-w-0">
-            <h3 className="text-[13px] xl:text-[15px] font-extrabold text-white tracking-tight leading-tight truncate group-hover:text-violet-200 transition-colors">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[13px] xl:text-[15px] font-extrabold text-white tracking-tight leading-tight break-words group-hover:text-violet-200 transition-colors">
               {name}
             </h3>
             <p className="text-[10.5px] xl:text-xs text-slate-400 truncate leading-tight mt-0.5">

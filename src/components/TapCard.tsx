@@ -168,7 +168,7 @@ export function TapCard({
 
       {/* Top Row: Identity (Left) + Primary Beer Stats (Right) */}
       <div className="relative z-10 flex items-center justify-between gap-2 xl:gap-2.5">
-        <div className="flex items-center gap-2 xl:gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 xl:gap-2.5 min-w-0 flex-1">
           {tapNumber != null && (
             <div className="flex flex-col items-center justify-center shrink-0 w-6 xl:w-8">
               <span className="text-[8px] xl:text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400 leading-none">
@@ -192,9 +192,9 @@ export function TapCard({
             />
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h3
-              className={`font-extrabold text-white tracking-tight leading-tight truncate group-hover:text-rose-100 transition-colors ${
+              className={`font-extrabold text-white tracking-tight leading-tight break-words group-hover:text-rose-100 transition-colors ${
                 compact ? 'text-[14px] xl:text-[1.3rem]' : 'text-base xl:text-[1.45rem]'
               }`}
             >

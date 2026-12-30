@@ -70,11 +70,19 @@ export default function App() {
   );
   const [loadingModalReadings, setLoadingModalReadings] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [previewZoom, setPreviewZoom] = useState<number | null>(null);
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
   const mainWorkspaceRef = useRef<HTMLDivElement | null>(null);
   const activeFetchRef = useRef<AbortController | null>(null);
+
+  const activeZoom = previewZoom ?? settings.displayZoom;
+  const zoomScale = activeZoom / 100;
+  const scaledMaxWidthStyle =
+    zoomScale < 1
+      ? { maxWidth: `${Math.round(2200 / zoomScale)}px` }
+      : undefined;
 
   const hasCredentials = Boolean(creds.userId && creds.apiKey);
   const hasOpenModal = settingsOpen || Boolean(selectedBatch);
@@ -299,6 +307,7 @@ export default function App() {
   ) => {
     saveSettings(nextSettings);
     setSettings(nextSettings);
+    setPreviewZoom(null);
 
     if (userId && apiKey) {
       saveCredentials(userId, apiKey);
@@ -317,6 +326,7 @@ export default function App() {
     const updatedSettings = getSettings();
     setCreds(updatedCreds);
     setSettings(updatedSettings);
+    setPreviewZoom(null);
     if (updatedCreds.userId && updatedCreds.apiKey) {
       const cached = getCachedTaproomData(updatedCreds.userId);
       if (cached) {
@@ -326,6 +336,11 @@ export default function App() {
       loadLiveData(updatedCreds.userId, updatedCreds.apiKey);
     }
   };
+
+  const handleCloseSettings = useCallback(() => {
+    setPreviewZoom(null);
+    setSettingsOpen(false);
+  }, []);
 
   // LEFT 1: On-Tap beers — Completed batches listed in order of batch
   const onTapBatches = useMemo(() => {
@@ -432,10 +447,21 @@ export default function App() {
         ref={mainWorkspaceRef}
         aria-hidden={hasOpenModal || undefined}
         className="relative z-10 flex-1 flex flex-col w-full"
+        style={
+          activeZoom !== 100
+            ? {
+                zoom: zoomScale,
+                minHeight: `${100 / zoomScale}vh`,
+              }
+            : undefined
+        }
       >
       {/* Compact Full-Width Landscape Masthead — maximizes vertical space for the beer board */}
       <header className="relative z-10 border-b border-white/10 bg-slate-950/72 backdrop-blur-md">
-        <div className="w-full max-w-[2200px] mx-auto px-3 xl:px-6 py-1 xl:py-1.5 flex items-center justify-between gap-3">
+        <div
+          className="w-full max-w-[2200px] mx-auto px-3 xl:px-6 py-1 xl:py-1.5 flex items-center justify-between gap-3"
+          style={scaledMaxWidthStyle}
+        >
           {/* Brand Lockup */}
           <div className="flex items-center gap-3 xl:gap-4 min-w-0">
             <BreweryLogo className="w-11 h-11 sm:w-12 sm:h-12 xl:w-16 xl:h-16 shrink-0" />
@@ -503,7 +529,10 @@ export default function App() {
       </header>
 
       {/* Main Full-Bleed 16:9 Landscape Workspace */}
-      <main className="relative z-10 flex-1 w-full max-w-[2200px] mx-auto px-3 xl:px-6 py-2 xl:py-3 flex flex-col gap-2.5">
+      <main
+        className="relative z-10 flex-1 w-full max-w-[2200px] mx-auto px-3 xl:px-6 py-2 xl:py-3 flex flex-col gap-2.5"
+        style={scaledMaxWidthStyle}
+      >
         {/* Sample Preview Notice */}
         {isSampleMode && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/25 bg-amber-950/35 px-4 py-2 text-xs xl:text-sm text-amber-100 backdrop-blur-sm">
@@ -794,7 +823,8 @@ export default function App() {
         initialSettings={settings}
         onSave={handleSaveSettings}
         onImportComplete={handleImportComplete}
-        onClose={() => setSettingsOpen(false)}
+        onPreviewZoom={setPreviewZoom}
+        onClose={handleCloseSettings}
       />
 
       {/* Subtle bottom-right build version watermark */}

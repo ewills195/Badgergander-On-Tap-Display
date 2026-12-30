@@ -76,12 +76,12 @@ export function FermentingCard({
         onClick={() => onSelectBatch(batch)}
         className="relative z-10 group block w-full text-left cursor-pointer rounded-lg -mx-1 px-1 py-0.5 hover:bg-white/[0.03] transition-colors"
       >
-        <div className="flex items-baseline justify-between gap-2 mb-1">
-          <div className="flex items-baseline gap-2 min-w-0 truncate">
-            <h3 className="text-base xl:text-xl font-extrabold text-white tracking-tight leading-tight truncate group-hover:text-sky-200 transition-colors">
+        <div className="flex items-start justify-between gap-2 mb-1">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0 flex-1">
+            <h3 className="text-base xl:text-xl font-extrabold text-white tracking-tight leading-tight break-words min-w-0 max-w-full group-hover:text-sky-200 transition-colors">
               {name}
             </h3>
-            <span className="text-xs xl:text-sm text-slate-300 truncate shrink">
+            <span className="text-xs xl:text-sm text-slate-300 truncate max-w-full">
               <span className="text-sky-400 font-semibold">{style}</span>
               {batch.batchNo != null && (
                 <>
@@ -107,7 +107,7 @@ export function FermentingCard({
           </div>
 
           {isLive && (
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/25 text-[10px] xl:text-xs font-mono font-semibold text-emerald-300 whitespace-nowrap shrink-0">
+            <span className="mt-0.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/25 text-[10px] xl:text-xs font-mono font-semibold text-emerald-300 whitespace-nowrap shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               Live
             </span>

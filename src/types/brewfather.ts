@@ -145,6 +145,7 @@ export interface TaproomSettings {
   batchSortOrder: BatchSortOrder;
   maxOnTap: number;
   normalizeGrainNames: boolean;
+  displayZoom: number;
 }
 
 export interface TaproomData {
