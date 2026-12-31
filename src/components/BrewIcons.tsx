@@ -101,6 +101,26 @@ export function AdditionGemIcon({ className = 'w-3 h-3' }: IconProps) {
   );
 }
 
+/** 4-point botanical sparkle icon with accent dot for flavor/adjunct additions. */
+export function BotanicalSparkleIcon({ className = 'w-3 h-3' }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M7.2 1.6c.2 3.1 1.7 4.6 4.8 4.8-3.1.2-4.6 1.7-4.8 4.8-.2-3.1-1.7-4.6-4.8-4.8 3.1-.2 4.6-1.7 4.8-4.8Z"
+        fill="currentColor"
+        fillOpacity="0.92"
+      />
+      <circle cx="12.2" cy="11.8" r="1.2" fill="currentColor" fillOpacity="0.72" />
+      <circle cx="12.4" cy="3.2" r="0.7" fill="currentColor" fillOpacity="0.55" />
+    </svg>
+  );
+}
+
 /** Compact grain/barley stalk icon for the grain bill micro-header. */
 export function GrainStalkIcon({ className = 'w-3 h-3' }: IconProps) {
   return (

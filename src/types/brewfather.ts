@@ -58,6 +58,13 @@ export interface BrewfatherYeast {
   type?: string;
 }
 
+export interface BrewfatherMashStep {
+  name?: string;
+  stepTemp?: number;
+  stepTime?: number;
+  type?: string;
+}
+
 export interface BrewfatherRecipe {
   _id?: string;
   name?: string;
@@ -71,6 +78,10 @@ export interface BrewfatherRecipe {
   fg?: number;
   boilTime?: number;
   batchSize?: number;
+  mash?: {
+    name?: string;
+    steps?: BrewfatherMashStep[];
+  };
   fermentables?: BrewfatherFermentable[];
   hops?: BrewfatherHop[];
   miscs?: BrewfatherMisc[];

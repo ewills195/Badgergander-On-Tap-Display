@@ -138,6 +138,8 @@ export function createSampleTaproomData(): TaproomData {
             { name: 'Saaz', amount: 28, time: 20, use: 'Boil' },
           ],
           miscs: [
+            { name: 'Gypsum', type: 'Water Agent', use: 'Mash', amount: 4, unit: 'g' },
+            { name: 'Whirlfloc', type: 'Fining', use: 'Boil', amount: 1, unit: 'items', time: 15 },
             { name: 'Cacao Nibs', type: 'Flavor', use: 'Secondary', amount: 110, unit: 'g' },
             { name: 'Vanilla Sticks', type: 'Flavor', use: 'Secondary', amount: 2, unit: 'items' },
             { name: 'Lactose (Milk Sugar)', type: 'Other', use: 'Bottling', amount: 225, unit: 'g' },
